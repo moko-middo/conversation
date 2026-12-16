@@ -82,9 +82,11 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
     setCurrent(next)
     setAnswer('')
     check(next, n)
+    // 添削は 5 問終わってからまとめて見る。答えたらすぐ次の質問へ
+    if (n < QUESTIONS) void goNext(next)
   }
 
-  const goNext = async () => {
+  const goNext = async (current: Current | null) => {
     if (!current) return
     let rest = current.plan ?? []
     // 前の版で始めた回など、残りの質問が用意されていないときは、ここで作る
@@ -163,13 +165,6 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
       </div>
       <p className="muted small talk-topic">{current.topic.title}</p>
 
-      {n > 1 && (
-        <details className="talk-prev">
-          <summary className="small muted">これまでのやりとり</summary>
-          <ol className="talk-log">{current.turns.slice(0, -1).map(view)}</ol>
-        </details>
-      )}
-
       {turn.answer === undefined ? (
         <>
           <div className="talk-q">
@@ -208,10 +203,9 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
         </>
       ) : (
         <>
-          <ol className="talk-log">{view(turn, n - 1)}</ol>
           {error && <p className="error small">⚠️ {error}</p>}
           <div className="actions">
-            <button className="primary-btn" onClick={goNext} disabled={busy}>
+            <button className="primary-btn" onClick={() => void goNext(current)} disabled={busy}>
               {busy ? '質問を用意しています…' : '次の質問へ ▶'}
             </button>
           </div>
@@ -244,7 +238,7 @@ function TurnView({ turn, n, onPlay, checking, onRetry }: { turn: Turn; n: numbe
       )}
       {turn.answer !== undefined && !turn.tip && !turn.revised && !turn.better && (
         checking ? (
-          <p className="muted small">✏️ 添削しています…（待たずに次の質問へ進めます）</p>
+          <p className="muted small">✏️ 添削しています…</p>
         ) : (
           <p className="small">
             {turn.failed ? '⚠️ 添削をもらえませんでした。' : ''}
