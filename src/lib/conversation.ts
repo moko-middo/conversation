@@ -70,9 +70,18 @@ export type Turn = {
   answer?: string
   /** ひとことアドバイス（日本語） */
   tip?: string
-  /** もっと自然な言い方（英語）。なければ空 */
+  /** 答えのまちがい（音声入力のまちがいも）を直したもの。内容と長さはそのまま */
+  revised?: string
+  /** もっと長く・分かりやすく話すための提案（日本語の説明と、足せる英文） */
+  ideas?: Idea[]
+  /** もっと自然な言い方（英語）。前の版の記録だけ */
   better?: string
 }
+
+export type Idea = { ja: string; en: string }
+
+/** 話した語の数 */
+export const wordCount = (s: string) => s.split(/\s+/).filter(Boolean).length
 
 export type Session = {
   id: string
@@ -89,7 +98,7 @@ export type Session = {
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 
 const ROLE = `You are a friendly British colleague in a London office, talking with a Japanese colleague who lives in the UK and wants to handle fast British English in long work meetings.
-Speak natural, spoken British English (British spelling and expressions, e.g. "fair enough", "I reckon", "have you got"), as you would in a real meeting. Keep each question SHORT: 1–2 sentences, at most about 30 words, so it can be understood by ear.`
+Speak natural, spoken British English (British spelling and expressions, e.g. "fair enough", "I reckon", "have you got"), as you would in a real meeting. Keep each question SHORT: 1–2 sentences, at most about 30 words, so it can be understood by ear.\nThe learner wants to learn to talk at length: ask open questions that invite long, detailed answers.`
 
 function context(topic: Topic, mode: Mode) {
   const m = MODE_INFO[mode]
@@ -182,9 +191,9 @@ export async function takeFirst(topic: Topic, mode: Mode): Promise<string> {
   return q
 }
 
-export type Reply = { tip: string; better: string; next: string; summary: string }
+export type Reply = { revised: string; tip: string; ideas: Idea[]; next: string; summary: string }
 
-/** 答えへのひとことアドバイスと、次の質問（最後の問題なら、まとめ） */
+/** 答えを直したもの・ひとこと・広げ方の提案と、次の質問（最後の問題なら、まとめ） */
 export async function reply(topic: Topic, mode: Mode, turns: Turn[]): Promise<Reply> {
   const n = turns.filter((t) => t.answer !== undefined).length
   const last = n >= QUESTIONS
@@ -193,16 +202,24 @@ export async function reply(topic: Topic, mode: Mode, turns: Turn[]): Promise<Re
 Conversation so far:
 ${history(turns)}
 
-The learner answered by voice (speech recognition), so ignore missing punctuation, capitals and small recognition errors.
-1. "tip": ONE short line of advice in Japanese (at most 60 characters) on their LAST answer, from the point of view of the practice type: did they handle the question well in a meeting? Praise what worked, or say the one thing to change. No greetings.
-2. "better": one natural British English sentence they could have said instead (or a key phrase from it), only if it clearly helps. Otherwise "".
-${last ? `3. "next": "" (this was the last question).
-4. "summary": 2–3 sentences in Japanese: how they did across the ${QUESTIONS} answers in this practice type, and one thing to try next time.` : `3. "next": your next question (question ${n + 1}) in English, reacting naturally to what they just said, like a real colleague.
-4. "summary": "".`}
-Reply in JSON only: {"tip": "...", "better": "...", "next": "...", "summary": "..."}`)
-  const out = {
+The learner answered by voice (speech recognition). Recognition often mishears words, e.g. "pop smoke" for "PASMO", "sika" for "Suica": guess what they meant.
+IMPORTANT: The learner's main goal is to be able to TALK AT LENGTH in meetings. Long, rambling, detailed answers are GOOD. Never tell them to be shorter, more concise or to summarise. Praise length and detail, and help them say even more.
+
+About their LAST answer (A${n}):
+1. "revised": their answer with the mistakes corrected: grammar, wrong words, unnatural phrases and speech-recognition errors. Add punctuation. Keep ALL their ideas, their order and their length — do not shorten, summarise or drop anything, and do not add new ideas. Change as little as possible so they can see what was fixed.
+2. "tip": ONE line in Japanese (at most 60 characters): praise how much and how concretely they talked, and say one thing that would make it better from the point of view of the practice type. Never suggest making it shorter.
+3. "ideas": 1–2 suggestions to make the answer LONGER and easier to follow (e.g. add a reason, an example, a short story, a comparison with the UK, a feeling, or signposting like "There are a couple of reasons…", "On top of that…", "Anyway, to cut a long story short…"). Each: "ja" = what to add, in Japanese (one short sentence); "en" = 1–2 natural British English sentences they could ADD to their answer.
+${last ? `4. "next": "" (this was the last question).
+5. "summary": 2–3 sentences in Japanese: how they did across the ${QUESTIONS} answers (praise length and detail first), and one thing to try next time to talk even longer.` : `4. "next": your next question (question ${n + 1}) in English, reacting naturally to what they just said, like a real colleague. Ask in a way that invites a long answer.
+5. "summary": "".`}
+Reply in JSON only: {"revised": "...", "tip": "...", "ideas": [{"ja": "...", "en": "..."}], "next": "...", "summary": "..."}`)
+  const out: Reply = {
+    revised: String(r.revised ?? '').trim(),
     tip: String(r.tip ?? '').trim(),
-    better: String(r.better ?? '').trim(),
+    ideas: (Array.isArray(r.ideas) ? r.ideas : [])
+      .slice(0, 2)
+      .map((x) => ({ ja: String(x?.ja ?? '').trim(), en: String(x?.en ?? '').trim() }))
+      .filter((x) => x.en),
     next: String(r.next ?? '').trim(),
     summary: String(r.summary ?? '').trim(),
   }

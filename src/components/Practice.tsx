@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { STORAGE_SYNCED, useLocalStorage } from '../hooks/useLocalStorage'
-import { MODE_INFO, MODES, newId, prefetchFirst, takeFirst, topicKey, QUESTIONS, reply, type Mode, type Session, type Topic } from '../lib/conversation'
+import { MODE_INFO, MODES, newId, wordCount, type Turn, prefetchFirst, takeFirst, topicKey, QUESTIONS, reply, type Mode, type Session, type Topic } from '../lib/conversation'
+import { markChanges } from '../lib/diff'
 import { PRICE, yen } from '../lib/earnings'
 import { loadScripts } from '../lib/scripts'
 import { speak, stopSpeaking } from '../lib/speech'
@@ -44,7 +45,7 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
     setError('')
     try {
       const r = await reply(current.topic, current.mode, turns)
-      turns[turns.length - 1] = { ...turns[turns.length - 1], tip: r.tip, better: r.better }
+      turns[turns.length - 1] = { ...turns[turns.length - 1], revised: r.revised, tip: r.tip, ideas: r.ideas }
       if (turns.length >= QUESTIONS) {
         const done: Session = { id: current.id, at: current.at, doneAt: new Date().toISOString(), mode: current.mode, topic: current.topic, turns, summary: r.summary }
         setSessions([...sessions, done])
@@ -185,7 +186,8 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
   )
 }
 
-function TurnView({ turn, n, onPlay }: { turn: { question: string; answer?: string; tip?: string; better?: string }; n: number; onPlay: () => void }) {
+function TurnView({ turn, n, onPlay }: { turn: Turn; n: number; onPlay: () => void }) {
+  const fixed = turn.answer && turn.revised ? markChanges(turn.answer, turn.revised) : []
   return (
     <li className="turn">
       <p className="turn-q">
@@ -197,8 +199,46 @@ function TurnView({ turn, n, onPlay }: { turn: { question: string; answer?: stri
           {turn.question}
         </span>
       </p>
-      {turn.answer !== undefined && <p className="turn-a">🗣 {turn.answer}</p>}
+      {turn.answer !== undefined && (
+        <div className="turn-a">
+          <p className="turn-label small">
+            🗣 あなたの答え <span className="turn-words">{wordCount(turn.answer)}語</span>
+          </p>
+          <p>{turn.answer}</p>
+        </div>
+      )}
       {turn.tip && <p className="turn-tip">💡 {turn.tip}</p>}
+      {fixed.length > 0 && (
+        <div className="turn-fixed">
+          <p className="turn-label small">
+            ✏️ 直すと（<mark>色のついた語</mark>が直したところ）
+            <button className="icon-btn" onClick={() => speak(turn.revised!)} aria-label="読み上げる">
+              🔊
+            </button>
+          </p>
+          <p className="turn-en">
+            {fixed.map((p, i) => (
+              <span key={i}>{p.changed ? <mark>{p.text}</mark> : p.text} </span>
+            ))}
+          </p>
+        </div>
+      )}
+      {turn.ideas && turn.ideas.length > 0 && (
+        <div className="turn-ideas">
+          <p className="turn-label small">➕ こう広げてみたら</p>
+          {turn.ideas.map((x, i) => (
+            <div key={i} className="turn-idea">
+              {x.ja && <p className="small">{x.ja}</p>}
+              <p className="turn-en">
+                <button className="icon-btn" onClick={() => speak(x.en)} aria-label="読み上げる">
+                  🔊
+                </button>
+                {x.en}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
       {turn.better && (
         <p className="turn-better">
           <button className="icon-btn" onClick={() => speak(turn.better!)} aria-label="読み上げる">

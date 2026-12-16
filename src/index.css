@@ -1965,3 +1965,41 @@ button:disabled {
   align-items: center;
   gap: 6px;
 }
+mark {
+  background: color-mix(in srgb, #f2c14e 45%, var(--surface));
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+.turn-a,
+.turn-fixed,
+.turn-ideas {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.turn-a > p:last-child {
+  color: var(--text-muted);
+}
+.turn-label {
+  font-weight: 700;
+  color: var(--primary);
+}
+.turn-words {
+  font-weight: 400;
+  color: var(--text-muted);
+  margin-left: 4px;
+}
+.turn-en {
+  font-family: Georgia, 'Times New Roman', serif;
+}
+.turn-idea {
+  border-left: 3px solid var(--primary-soft);
+  padding-left: 8px;
+  margin-top: 4px;
+}
+.turn .turn-a p,
+.turn .turn-fixed p,
+.turn .turn-ideas p {
+  display: block;
+}
