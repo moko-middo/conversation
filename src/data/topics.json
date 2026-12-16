@@ -1,0 +1,820 @@
+[
+ {
+  "id": "t001",
+  "kind": "negotiate",
+  "type": "persuade",
+  "domain": "business",
+  "situation": "同僚が「新しい業務ソフトは高すぎる」と反対している。導入したほうがいいと説得して。",
+  "tone": "相手の心配を受け止めてから、数字で話す感じで"
+ },
+ {
+  "id": "t002",
+  "kind": "negotiate",
+  "type": "persuade",
+  "domain": "business",
+  "situation": "上司が「忙しい時期に新しい残業削減ルールは早すぎる」と言っている。今始めるべきだと説得して。",
+  "tone": "落ち着いて、上司に敬意をもって"
+ },
+ {
+  "id": "t003",
+  "kind": "negotiate",
+  "type": "persuade",
+  "domain": "business",
+  "situation": "取引先が納期を1週間延ばしたいと言ってきた。延ばさずに間に合わせる方法を試すよう説得して。",
+  "tone": "相手を責めず、一緒に解決する感じで"
+ },
+ {
+  "id": "t004",
+  "kind": "negotiate",
+  "type": "persuade",
+  "domain": "business",
+  "situation": "経営陣が社員の副業解禁に慎重だ。解禁すべきだと説得して。",
+  "tone": "不安に先回りして答える感じで"
+ },
+ {
+  "id": "t005",
+  "kind": "negotiate",
+  "type": "persuade",
+  "domain": "business",
+  "situation": "後輩が、昇進の打診を「自信がない」と断ろうとしている。受けるよう説得して。",
+  "tone": "励ますけれど、押しつけない感じで"
+ },
+ {
+  "id": "t006",
+  "kind": "negotiate",
+  "type": "decline",
+  "domain": "business",
+  "situation": "大口の顧客が、通常の半額での契約を求めている。関係を壊さずに断って。",
+  "tone": "丁寧に、でもはっきりと"
+ },
+ {
+  "id": "t007",
+  "kind": "negotiate",
+  "type": "decline",
+  "domain": "business",
+  "situation": "上司から、今週末の出張を急に頼まれた。家族の予定があって断りたい。",
+  "tone": "失礼にならないように、代わりの案も添えて"
+ },
+ {
+  "id": "t008",
+  "kind": "negotiate",
+  "type": "decline",
+  "domain": "business",
+  "situation": "同僚が、自分の担当ではない仕事を引き継いでほしいと頼んできた。断りつつ、別の形で助けると伝えて。",
+  "tone": "相手の立場にも理解を示しながら"
+ },
+ {
+  "id": "t009",
+  "kind": "negotiate",
+  "type": "decline",
+  "domain": "business",
+  "situation": "社外の友人が、あなたの会社の未公開の情報を教えてほしいと言う。断って。",
+  "tone": "友人関係を大事にしつつ、きっぱりと"
+ },
+ {
+  "id": "t010",
+  "kind": "negotiate",
+  "type": "decline",
+  "domain": "business",
+  "situation": "部下が、有給を1か月まとめて取りたいと言ってきた。そのままは認められないと伝えて。",
+  "tone": "相手の気持ちを受け止めて、代案を出して"
+ },
+ {
+  "id": "t011",
+  "kind": "argue",
+  "type": "propose",
+  "domain": "business",
+  "situation": "会議が多すぎて、みんな疲れている。会議を減らす方法を提案して。",
+  "tone": "前向きに、すぐ試せる形で"
+ },
+ {
+  "id": "t012",
+  "kind": "argue",
+  "type": "propose",
+  "domain": "business",
+  "situation": "新入社員が3か月でやめる傾向がある。定着させる仕組みを提案して。",
+  "tone": "原因を考えたうえで、具体的に"
+ },
+ {
+  "id": "t013",
+  "kind": "argue",
+  "type": "propose",
+  "domain": "business",
+  "situation": "社内で情報共有がうまくいっていない。新しい仕組みを提案して。",
+  "tone": "現状の問題から話し始めて"
+ },
+ {
+  "id": "t014",
+  "kind": "argue",
+  "type": "propose",
+  "domain": "business",
+  "situation": "来期の予算が2割減る。何を削って何を守るべきか提案して。",
+  "tone": "優先順位の理由をはっきりと"
+ },
+ {
+  "id": "t015",
+  "kind": "argue",
+  "type": "propose",
+  "domain": "business",
+  "situation": "海外の取引先との時差で、働き方が苦しくなっている。時差を前提にした働き方を提案して。",
+  "tone": "現実的で、みんなが納得できる形で"
+ },
+ {
+  "id": "t016",
+  "kind": "negotiate",
+  "type": "complain",
+  "domain": "business",
+  "situation": "注文した部品が3回続けて遅れた。仕入れ先に、丁寧に、でも強く苦情を伝えて。",
+  "tone": "怒りすぎず、事実と影響を伝えて"
+ },
+ {
+  "id": "t017",
+  "kind": "negotiate",
+  "type": "complain",
+  "domain": "business",
+  "situation": "ホテルの会議室を予約していたのに、当日別の団体が使っていた。フロントに伝えて。",
+  "tone": "冷静に、解決策を求めて"
+ },
+ {
+  "id": "t018",
+  "kind": "negotiate",
+  "type": "complain",
+  "domain": "business",
+  "situation": "チームの人が、会議のたびに人の発言をさえぎる。本人に直接伝えて。",
+  "tone": "責めずに、でもあいまいにしない"
+ },
+ {
+  "id": "t019",
+  "kind": "negotiate",
+  "type": "complain",
+  "domain": "business",
+  "situation": "外注したデザインが、頼んだ内容と大きく違う。業者に伝えて。",
+  "tone": "失望を伝えつつ、直す話に進めて"
+ },
+ {
+  "id": "t020",
+  "kind": "argue",
+  "type": "compare",
+  "domain": "business",
+  "situation": "新しいオフィスの候補が2つ。都心の小さな部屋と、郊外の広い部屋。どちらかを選んで説明して。",
+  "tone": "両方の良い点を認めたうえで選んで"
+ },
+ {
+  "id": "t021",
+  "kind": "argue",
+  "type": "compare",
+  "domain": "business",
+  "situation": "採用で迷っている。経験豊富だが給与が高い人と、経験は浅いが伸びしろがある人。どちらを採るか。",
+  "tone": "基準をはっきりさせてから選んで"
+ },
+ {
+  "id": "t022",
+  "kind": "argue",
+  "type": "compare",
+  "domain": "business",
+  "situation": "自社でシステムを作るか、既製品を買うか。どちらがよいか。",
+  "tone": "コストと自由度を両方見て"
+ },
+ {
+  "id": "t023",
+  "kind": "argue",
+  "type": "compare",
+  "domain": "business",
+  "situation": "新製品を、不完全でも早く出すか、遅れても完成度を高めるか。どちらを選ぶ？",
+  "tone": "リスクを考えて選んで"
+ },
+ {
+  "id": "t024",
+  "kind": "argue",
+  "type": "compare",
+  "domain": "business",
+  "situation": "海外展開を、現地に子会社を作るか、現地の会社と組むか。どちらがよいか。",
+  "tone": "それぞれの不安も正直に"
+ },
+ {
+  "id": "t031",
+  "kind": "argue",
+  "type": "opinion",
+  "domain": "business",
+  "situation": "AIが多くの仕事を代わりにやるようになったら、人間の価値はどこにあるか。あなたの考えを話して。",
+  "tone": "自分の立場を決めて話す"
+ },
+ {
+  "id": "t032",
+  "kind": "argue",
+  "type": "opinion",
+  "domain": "business",
+  "situation": "会社は、社員の「成果」と「努力」のどちらを評価すべきか。",
+  "tone": "どちらかに寄せて、反対側にも触れて"
+ },
+ {
+  "id": "t033",
+  "kind": "argue",
+  "type": "opinion",
+  "domain": "business",
+  "situation": "リモートワークは、新人の成長に向いているか。",
+  "tone": "経験がなくても、想像して話して"
+ },
+ {
+  "id": "t034",
+  "kind": "argue",
+  "type": "opinion",
+  "domain": "business",
+  "situation": "失敗した社員に、会社はどう接するべきか。",
+  "tone": "理想と現実の両方を考えて"
+ },
+ {
+  "id": "t035",
+  "kind": "argue",
+  "type": "opinion",
+  "domain": "business",
+  "situation": "「仕事とプライベートを分ける」という考え方は、これからも必要か。",
+  "tone": "自分の生活を例に"
+ },
+ {
+  "id": "t036",
+  "kind": "argue",
+  "type": "opinion",
+  "domain": "business",
+  "situation": "年功序列（年齢や勤続年数で昇進が決まる仕組み）はなくすべきか。",
+  "tone": "賛成か反対か、はっきりと"
+ },
+ {
+  "id": "t037",
+  "kind": "negotiate",
+  "type": "persuade",
+  "domain": "social",
+  "situation": "友人が「お金は貯金だけで十分。投資は怖い」と言う。少額から始めるよう説得して。",
+  "tone": "相手の不安を笑わずに"
+ },
+ {
+  "id": "t038",
+  "kind": "negotiate",
+  "type": "persuade",
+  "domain": "social",
+  "situation": "家族が、使わない物をなかなか手放さない。手放すよう説得して。",
+  "tone": "気持ちに寄り添って"
+ },
+ {
+  "id": "t039",
+  "kind": "negotiate",
+  "type": "persuade",
+  "domain": "social",
+  "situation": "友人が、地元に残るか、東京に出て挑戦するか迷っている。挑戦するよう背中を押して。",
+  "tone": "無責任にならないように"
+ },
+ {
+  "id": "t040",
+  "kind": "negotiate",
+  "type": "decline",
+  "domain": "social",
+  "situation": "親しい友人に「お金を貸してほしい」と頼まれた。友情を保ちながら断って。",
+  "tone": "正直に、でも傷つけないように"
+ },
+ {
+  "id": "t041",
+  "kind": "negotiate",
+  "type": "decline",
+  "domain": "social",
+  "situation": "近所の人から、町内会の役員を引き受けてほしいと頼まれた。断って。",
+  "tone": "感謝を伝えてから"
+ },
+ {
+  "id": "t042",
+  "kind": "argue",
+  "type": "propose",
+  "domain": "social",
+  "situation": "町に空き家が増えている。どう活用するか提案して。",
+  "tone": "現実的に、誰が得をするかも"
+ },
+ {
+  "id": "t043",
+  "kind": "argue",
+  "type": "propose",
+  "domain": "social",
+  "situation": "地域の祭りに若い人が来なくなった。若者を呼ぶ方法を提案して。",
+  "tone": "相手の立場で考えて"
+ },
+ {
+  "id": "t044",
+  "kind": "argue",
+  "type": "propose",
+  "domain": "social",
+  "situation": "自分の住む地域の公共交通を、もっと使いやすくする方法を提案して。",
+  "tone": "実際の困りごとから"
+ },
+ {
+  "id": "t045",
+  "kind": "negotiate",
+  "type": "complain",
+  "domain": "social",
+  "situation": "隣の部屋の騒音が毎晩続いている。管理会社に伝えて。",
+  "tone": "事実を整理して、冷静に"
+ },
+ {
+  "id": "t046",
+  "kind": "negotiate",
+  "type": "complain",
+  "domain": "social",
+  "situation": "レストランで、頼んだものと違う料理が出てきた。しかも店員の態度もよくなかった。店長に伝えて。",
+  "tone": "落ち着いて、でも黙らずに"
+ },
+ {
+  "id": "t047",
+  "kind": "argue",
+  "type": "compare",
+  "domain": "social",
+  "situation": "現金払いが中心の社会と、キャッシュレスが中心の社会。どちらが良いか。",
+  "tone": "便利さ以外の面も考えて"
+ },
+ {
+  "id": "t048",
+  "kind": "argue",
+  "type": "compare",
+  "domain": "social",
+  "situation": "大都市で暮らすか、小さな町で暮らすか。どちらを選ぶか。",
+  "tone": "自分の価値観を言葉にして"
+ },
+ {
+  "id": "t049",
+  "kind": "argue",
+  "type": "compare",
+  "domain": "social",
+  "situation": "子育てで、のびのび育てることと、厳しくしつけること。どちらを大事にするか。",
+  "tone": "経験や考えをもとに"
+ },
+ {
+  "id": "t055",
+  "kind": "argue",
+  "type": "opinion",
+  "domain": "social",
+  "situation": "週4日勤務は、社会に広まるべきか。",
+  "tone": "経済と暮らしの両面で"
+ },
+ {
+  "id": "t056",
+  "kind": "argue",
+  "type": "opinion",
+  "domain": "social",
+  "situation": "観光客が増えすぎた町は、観光客の数に制限をかけてよいか。",
+  "tone": "住民と観光客、両方の立場で"
+ },
+ {
+  "id": "t057",
+  "kind": "argue",
+  "type": "opinion",
+  "domain": "social",
+  "situation": "SNSで誰もが発信できる社会は、良い社会か。",
+  "tone": "良い面と悪い面を比べて"
+ },
+ {
+  "id": "t058",
+  "kind": "argue",
+  "type": "opinion",
+  "domain": "social",
+  "situation": "「努力すれば報われる」は本当か。",
+  "tone": "自分の経験を例にしてもよい"
+ },
+ {
+  "id": "t059",
+  "kind": "argue",
+  "type": "opinion",
+  "domain": "social",
+  "situation": "自分の時間を増やすために、お金を使うのはよいことか。（家事代行など）",
+  "tone": "価値観をはっきりと"
+ },
+ {
+  "id": "t060",
+  "kind": "argue",
+  "type": "opinion",
+  "domain": "social",
+  "situation": "未来の世代のために、今の世代はどこまで我慢すべきか。",
+  "tone": "具体的な例を1つ決めて"
+ },
+ {
+  "id": "t025",
+  "kind": "narrate",
+  "type": "lesson",
+  "domain": "business",
+  "situation": "仕事で大きな失敗をした経験と、そこから学んだことを話して。",
+  "tone": "順番に、そのとき何を感じたかも入れて"
+ },
+ {
+  "id": "t026",
+  "kind": "narrate",
+  "type": "lesson",
+  "domain": "business",
+  "situation": "意見が合わない人と一緒に仕事をした経験を話して。",
+  "tone": "どう乗り越えたかを中心に"
+ },
+ {
+  "id": "t028",
+  "kind": "narrate",
+  "type": "lesson",
+  "domain": "business",
+  "situation": "誰かに助けられて、仕事がうまくいった経験を話して。",
+  "tone": "その人への感謝が伝わるように"
+ },
+ {
+  "id": "t029",
+  "kind": "narrate",
+  "type": "lesson",
+  "domain": "business",
+  "situation": "仕事で、難しい決断をした経験を話して。",
+  "tone": "迷った点と、決めた理由を"
+ },
+ {
+  "id": "t030",
+  "kind": "narrate",
+  "type": "memory",
+  "domain": "business",
+  "situation": "仕事でいちばん誇りに思っていることを話して。",
+  "tone": "具体的な場面を思い浮かべて"
+ },
+ {
+  "id": "t050",
+  "kind": "narrate",
+  "type": "memory",
+  "domain": "social",
+  "situation": "子どもの頃の思い出で、今の自分に影響しているものを話して。",
+  "tone": "場面を具体的に"
+ },
+ {
+  "id": "t051",
+  "kind": "narrate",
+  "type": "memory",
+  "domain": "social",
+  "situation": "初めての土地や、初めての国に行ったときの経験を話して。",
+  "tone": "驚いたことを中心に"
+ },
+ {
+  "id": "t052",
+  "kind": "narrate",
+  "type": "lesson",
+  "domain": "social",
+  "situation": "人に言われた一言で、考え方が変わった経験を話して。",
+  "tone": "その前と後の違いを"
+ },
+ {
+  "id": "t053",
+  "kind": "narrate",
+  "type": "lesson",
+  "domain": "social",
+  "situation": "何かをあきらめた経験と、そのときの気持ちを話して。",
+  "tone": "正直に、今どう思うかも"
+ },
+ {
+  "id": "t027",
+  "kind": "narrate",
+  "type": "lesson",
+  "domain": "business",
+  "situation": "短い期間で、新しいことを覚えなければならなかった経験を話して。",
+  "tone": "何が大変で、どう工夫したか",
+  "retired": true
+ },
+ {
+  "id": "t054",
+  "kind": "narrate",
+  "type": "lesson",
+  "domain": "social",
+  "situation": "自分とまったく違う考えの人と話して、学んだことを話して。",
+  "tone": "相手の考えも公平に",
+  "retired": true
+ },
+ {
+  "id": "s001",
+  "kind": "narrate",
+  "type": "memory",
+  "domain": "business",
+  "situation": "新人のころの思い出を話して。",
+  "tone": "そのころの自分を思い出しながら、場面が浮かぶように"
+ },
+ {
+  "id": "s002",
+  "kind": "narrate",
+  "type": "memory",
+  "domain": "business",
+  "situation": "印象に残っている会議やプレゼンの話をして。",
+  "tone": "その場の空気が伝わるように"
+ },
+ {
+  "id": "s003",
+  "kind": "narrate",
+  "type": "memory",
+  "domain": "business",
+  "situation": "お客さんや取引先との、忘れられない出来事を話して。",
+  "tone": "相手の様子も入れて、順番に"
+ },
+ {
+  "id": "s004",
+  "kind": "narrate",
+  "type": "recent",
+  "domain": "business",
+  "situation": "最近、仕事でうれしかったことを話して。",
+  "tone": "うれしさが伝わるように、明るく"
+ },
+ {
+  "id": "s005",
+  "kind": "narrate",
+  "type": "introduce",
+  "domain": "business",
+  "situation": "尊敬している同僚や上司を紹介して。",
+  "tone": "その人らしいエピソードを1つ入れて"
+ },
+ {
+  "id": "s006",
+  "kind": "narrate",
+  "type": "happening",
+  "domain": "business",
+  "situation": "出張先でのハプニングを話して。",
+  "tone": "笑い話として、楽しく"
+ },
+ {
+  "id": "s007",
+  "kind": "narrate",
+  "type": "whatif",
+  "domain": "business",
+  "situation": "今とちがう仕事を選んでいたら、どんな毎日だったと思う？",
+  "tone": "想像をふくらませて、自由に"
+ },
+ {
+  "id": "s008",
+  "kind": "narrate",
+  "type": "recent",
+  "domain": "social",
+  "situation": "最近ちょっとうれしかったことを話して。",
+  "tone": "小さなことでいいので、気持ちをこめて"
+ },
+ {
+  "id": "s009",
+  "kind": "narrate",
+  "type": "recent",
+  "domain": "social",
+  "situation": "最近びっくりしたことを話して。",
+  "tone": "何に驚いたのかが伝わるように"
+ },
+ {
+  "id": "s010",
+  "kind": "narrate",
+  "type": "recent",
+  "domain": "social",
+  "situation": "最近イラっとしたことと、そのあとどうしたかを話して。",
+  "tone": "ぐちっぽくなりすぎず、最後は前向きに"
+ },
+ {
+  "id": "s011",
+  "kind": "narrate",
+  "type": "recent",
+  "domain": "social",
+  "situation": "最近、家族とあった出来事を話して。",
+  "tone": "家族の様子が目に浮かぶように"
+ },
+ {
+  "id": "s012",
+  "kind": "narrate",
+  "type": "introduce",
+  "domain": "social",
+  "situation": "恩人だと思っている人を紹介して。",
+  "tone": "感謝の気持ちが伝わるように"
+ },
+ {
+  "id": "s013",
+  "kind": "narrate",
+  "type": "introduce",
+  "domain": "social",
+  "situation": "家族の一人を、その人らしいエピソードで紹介して。",
+  "tone": "あたたかく、少しユーモアも入れて"
+ },
+ {
+  "id": "s014",
+  "kind": "narrate",
+  "type": "introduce",
+  "domain": "social",
+  "situation": "もう一度行きたい場所を紹介して。",
+  "tone": "聞いた人も行きたくなるように"
+ },
+ {
+  "id": "s015",
+  "kind": "narrate",
+  "type": "introduce",
+  "domain": "social",
+  "situation": "好きな映画のあらすじと、おすすめしたいところを話して。",
+  "tone": "結末は言わずに、見たくなるように"
+ },
+ {
+  "id": "s016",
+  "kind": "narrate",
+  "type": "introduce",
+  "domain": "social",
+  "situation": "人生に影響した本を紹介して。",
+  "tone": "どこが心に残ったのかを具体的に"
+ },
+ {
+  "id": "s017",
+  "kind": "narrate",
+  "type": "happening",
+  "domain": "social",
+  "situation": "恥ずかしかった失敗を話して。",
+  "tone": "笑い話として、楽しく"
+ },
+ {
+  "id": "s018",
+  "kind": "narrate",
+  "type": "happening",
+  "domain": "social",
+  "situation": "思わず笑ってしまった出来事を話して。",
+  "tone": "聞いた人も笑えるように"
+ },
+ {
+  "id": "s019",
+  "kind": "narrate",
+  "type": "happening",
+  "domain": "social",
+  "situation": "言葉や文化の違いで起きた勘違いを話して。",
+  "tone": "何がどう違ったのかが分かるように"
+ },
+ {
+  "id": "s020",
+  "kind": "narrate",
+  "type": "whatif",
+  "domain": "social",
+  "situation": "1年休みがもらえたら、どう過ごす？",
+  "tone": "わくわくしながら、具体的に"
+ },
+ {
+  "id": "s021",
+  "kind": "narrate",
+  "type": "whatif",
+  "domain": "social",
+  "situation": "子どもの頃の自分に一言言えるとしたら、何を言う？",
+  "tone": "そのころの自分を思い浮かべながら"
+ },
+ {
+  "id": "x001",
+  "kind": "explain",
+  "type": "howto",
+  "domain": "business",
+  "situation": "新しく入った人に、自分の仕事の1日の流れを説明して。",
+  "tone": "初めて聞く人にも分かるように、順番に"
+ },
+ {
+  "id": "x002",
+  "kind": "explain",
+  "type": "howto",
+  "domain": "business",
+  "situation": "社内の経費精算のやり方を説明して。",
+  "tone": "手順を一つずつ、はっきりと"
+ },
+ {
+  "id": "x003",
+  "kind": "explain",
+  "type": "howto",
+  "domain": "business",
+  "situation": "伝わるプレゼン資料の作り方を、後輩に説明して。",
+  "tone": "コツを2つにしぼって"
+ },
+ {
+  "id": "x004",
+  "kind": "explain",
+  "type": "mechanism",
+  "domain": "business",
+  "situation": "自分の会社が、何でお金をかせいでいるのかを説明して。",
+  "tone": "業界を知らない人にも分かるように"
+ },
+ {
+  "id": "x005",
+  "kind": "explain",
+  "type": "mechanism",
+  "domain": "business",
+  "situation": "自分のチームの役割と、ほかの部署とのつながりを説明して。",
+  "tone": "全体の図が浮かぶように"
+ },
+ {
+  "id": "x006",
+  "kind": "explain",
+  "type": "culture",
+  "domain": "business",
+  "situation": "日本の会社の「根回し」を、海外の同僚に説明して。",
+  "tone": "良いところと注意点の両方を"
+ },
+ {
+  "id": "x007",
+  "kind": "explain",
+  "type": "culture",
+  "domain": "business",
+  "situation": "日本のビジネスでの名刺交換のマナーを説明して。",
+  "tone": "なぜそうするのかも入れて"
+ },
+ {
+  "id": "x008",
+  "kind": "explain",
+  "type": "report",
+  "domain": "business",
+  "situation": "プロジェクトが2週間遅れている。理由とこれからの見通しを上司に報告して。",
+  "tone": "結論から、落ち着いて"
+ },
+ {
+  "id": "x009",
+  "kind": "explain",
+  "type": "report",
+  "domain": "business",
+  "situation": "先月の売上が下がった理由を説明して。",
+  "tone": "数字と理由をつなげて、分かりやすく"
+ },
+ {
+  "id": "x010",
+  "kind": "explain",
+  "type": "report",
+  "domain": "business",
+  "situation": "システムのトラブルが起きた。何が起きて、どう対応したかを報告して。",
+  "tone": "起きた順に、事実をはっきりと"
+ },
+ {
+  "id": "x011",
+  "kind": "explain",
+  "type": "howto",
+  "domain": "social",
+  "situation": "得意な料理の作り方を説明して。",
+  "tone": "作ってみたくなるように"
+ },
+ {
+  "id": "x012",
+  "kind": "explain",
+  "type": "howto",
+  "domain": "social",
+  "situation": "ゴミの分け方のルールを、引っ越してきた外国の人に説明して。",
+  "tone": "親切に、大事なところを分かりやすく"
+ },
+ {
+  "id": "x013",
+  "kind": "explain",
+  "type": "howto",
+  "domain": "social",
+  "situation": "電車の乗りかえや交通系ICカードの使い方を、観光客に説明して。",
+  "tone": "初めての人が迷わないように"
+ },
+ {
+  "id": "x014",
+  "kind": "explain",
+  "type": "mechanism",
+  "domain": "social",
+  "situation": "日本の学校の1年の流れを説明して。（4月に始まる、など）",
+  "tone": "海外とのちがいが分かるように"
+ },
+ {
+  "id": "x015",
+  "kind": "explain",
+  "type": "mechanism",
+  "domain": "social",
+  "situation": "保育園と幼稚園のちがいを説明して。",
+  "tone": "ちがいを2つか3つにしぼって"
+ },
+ {
+  "id": "x016",
+  "kind": "explain",
+  "type": "mechanism",
+  "domain": "social",
+  "situation": "日本で病院にかかるときの流れと、健康保険の仕組みを説明して。",
+  "tone": "初めての人が安心できるように"
+ },
+ {
+  "id": "x017",
+  "kind": "explain",
+  "type": "culture",
+  "domain": "social",
+  "situation": "日本のお正月の過ごし方を説明して。",
+  "tone": "自分の家ではどうしているかも入れて"
+ },
+ {
+  "id": "x018",
+  "kind": "explain",
+  "type": "culture",
+  "domain": "social",
+  "situation": "旅行のあとにお土産を配る習慣を説明して。",
+  "tone": "なぜそうするのかも入れて"
+ },
+ {
+  "id": "x019",
+  "kind": "explain",
+  "type": "culture",
+  "domain": "social",
+  "situation": "お花見とは何か、どう楽しむのかを説明して。",
+  "tone": "楽しさが伝わるように"
+ },
+ {
+  "id": "x020",
+  "kind": "explain",
+  "type": "culture",
+  "domain": "social",
+  "situation": "好きなスポーツや趣味のルールと楽しみ方を説明して。",
+  "tone": "知らない人にも分かるように"
+ },
+ {
+  "id": "x021",
+  "kind": "explain",
+  "type": "culture",
+  "domain": "social",
+  "situation": "自分の地元を、外国の人に紹介して。",
+  "tone": "行ってみたくなるように"
+ }
+]
