@@ -84,9 +84,28 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
     check(next, n)
   }
 
-  const goNext = () => {
-    const [q, ...plan] = current?.plan ?? []
-    if (!current || !q) return
+  const goNext = async () => {
+    if (!current) return
+    let rest = current.plan ?? []
+    // 前の版で始めた回など、残りの質問が用意されていないときは、ここで作る
+    if (rest.length === 0) {
+      const old = (current as Current & { next?: string }).next
+      if (old) rest = [old]
+      else {
+        setBusy(true)
+        setError('')
+        try {
+          rest = (await takePlan(current.topic, current.mode)).slice(current.turns.length)
+        } catch (e) {
+          setError((e as Error).message)
+          return
+        } finally {
+          setBusy(false)
+        }
+      }
+    }
+    const [q, ...plan] = rest
+    if (!q) return
     setCurrent({ ...current, turns: [...current.turns, { question: q }], plan })
     say(q)
   }
@@ -190,9 +209,10 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
       ) : (
         <>
           <ol className="talk-log">{view(turn, n - 1)}</ol>
+          {error && <p className="error small">⚠️ {error}</p>}
           <div className="actions">
-            <button className="primary-btn" onClick={goNext}>
-              次の質問へ ▶
+            <button className="primary-btn" onClick={goNext} disabled={busy}>
+              {busy ? '質問を用意しています…' : '次の質問へ ▶'}
             </button>
           </div>
         </>
