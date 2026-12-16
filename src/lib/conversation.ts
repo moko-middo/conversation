@@ -74,6 +74,8 @@ export type Turn = {
   revised?: string
   /** もっと長く・分かりやすく話すための提案（日本語の説明と、足せる英文） */
   ideas?: Idea[]
+  /** 添削を頼めなかった（もう一度頼める） */
+  failed?: boolean
   /** もっと自然な言い方（英語）。前の版の記録だけ */
   better?: string
 }
@@ -107,7 +109,7 @@ function context(topic: Topic, mode: Mode) {
 Topic of the conversation: ${topic.title}
 ${topic.script ? `The learner has prepared and practised this talk on the topic (their own words):\n"""\n${topic.script}\n"""\nUse it as the starting point, but do not just ask them to repeat it.\n` : ''}
 Practice type: ${m.name} — ${m.guide}
-There will be ${QUESTIONS} questions in total.`
+There are ${QUESTIONS} questions in total.`
 }
 
 const history = (turns: Turn[]) =>
@@ -116,62 +118,63 @@ const history = (turns: Turn[]) =>
     .map((t, i) => `Q${i + 1} (you): ${t.question}\nA${i + 1} (learner): ${t.answer}`)
     .join('\n')
 
-/** 最初の質問 */
-export async function firstQuestion(topic: Topic, mode: Mode): Promise<string> {
-  const r = await callGeminiJson<{ question?: string }>(`${context(topic, mode)}
+// ── 質問を先にまとめて作っておく ──────────────────
+// テーマをえらんだら、7種類それぞれの 5 問を裏でまとめて作っておく。
+// 答えを待たずに次の質問へ進めるように、質問は答えに合わせず、先に決めた流れで出す。
+// 使った分は消して、次にそのテーマをえらんだときに新しく作る（毎回同じ質問にならないように）
 
-Ask question 1 now.
-Reply in JSON only: {"question": "<your question in English>"}`)
-  if (!r.question) throw new Error('質問をもらえませんでした。もう一度どうぞ')
-  return String(r.question).trim()
-}
-
-// ── 最初の質問を先に考えておく ──────────────────
-// テーマをえらんだら、7種類それぞれの最初の質問を裏でまとめて作っておく（はじめるを押したらすぐ聞けるように）。
-// 使った質問は消して、次にそのテーマをえらんだときに新しく作る（毎回同じ質問にならないように）
-
-const FIRST = 'conversation.firstQuestions'
-type FirstCache = Record<string, Partial<Record<Mode, string>>>
+const PLANS = 'conversation.plans'
+type PlanCache = Record<string, Partial<Record<Mode, string[]>>>
 const KEEP = 20 // 覚えておくテーマの数
 
 export const topicKey = (t: Topic) => t.speechId ?? `free:${t.title}`
-const readFirst = (): FirstCache => {
+const readPlans = (): PlanCache => {
   try {
-    return JSON.parse(localStorage.getItem(FIRST) ?? '{}') ?? {}
+    return JSON.parse(localStorage.getItem(PLANS) ?? '{}') ?? {}
   } catch {
     return {}
   }
 }
-const writeFirst = (c: FirstCache) => {
+const writePlans = (c: PlanCache) => {
   const keys = Object.keys(c).slice(-KEEP)
-  localStorage.setItem(FIRST, JSON.stringify(Object.fromEntries(keys.map((k) => [k, c[k]]))))
+  localStorage.setItem(PLANS, JSON.stringify(Object.fromEntries(keys.map((k) => [k, c[k]]))))
 }
+const ready = (qs: unknown): qs is string[] => Array.isArray(qs) && qs.length >= QUESTIONS && qs.every((q) => typeof q === 'string' && q.trim())
+
+/** 指定した種類それぞれの 5 問を、1 回の呼び出しで作る */
+async function makePlans(topic: Topic, modes: Mode[]): Promise<Partial<Record<Mode, string[]>>> {
+  const r = await callGeminiJson<Partial<Record<Mode, string[]>>>(`${ROLE}
+
+Topic of the conversation: ${topic.title}
+${topic.script ? `The learner has prepared and practised this talk on the topic (their own words):\n"""\n${topic.script}\n"""\nUse it as the starting point, but do not just ask them to repeat it.\n` : ''}
+For each practice type below, write the ${QUESTIONS} questions of one practice, in order.
+You will NOT hear the learner's answers, so each question must make sense whatever they answered. Make them flow like a natural meeting conversation that goes deeper step by step, and vary them (do not ask the same thing twice).
+${modes.map((m) => `- "${m}" (${MODE_INFO[m].name}): ${MODE_INFO[m].guide}`).join('\n')}
+
+Reply in JSON only, ${QUESTIONS} questions per type: {${modes.map((m) => `"${m}": ["...", ...]`).join(', ')}}`)
+  const out: Partial<Record<Mode, string[]>> = {}
+  for (const m of modes) {
+    const qs = r[m]
+    if (ready(qs)) out[m] = qs.slice(0, QUESTIONS).map((q) => q.trim())
+  }
+  return out
+}
+
 const inflight = new Map<string, Promise<void>>()
 
-/** まだ用意していない種類の最初の質問を、1回の呼び出しでまとめて作っておく */
-export function prefetchFirst(topic: Topic): Promise<void> {
+/** まだ用意していない種類の質問を、裏でまとめて作っておく */
+export function prefetchPlans(topic: Topic): Promise<void> {
   const key = topicKey(topic)
-  const missing = MODES.filter((m) => !readFirst()[key]?.[m])
+  const missing = MODES.filter((m) => !ready(readPlans()[key]?.[m]))
   if (missing.length === 0) return Promise.resolve()
   const running = inflight.get(key)
   if (running) return running
   const p = (async () => {
-    const r = await callGeminiJson<Partial<Record<Mode, string>>>(`${ROLE}
-
-Topic of the conversation: ${topic.title}
-${topic.script ? `The learner has prepared and practised this talk on the topic (their own words):\n"""\n${topic.script}\n"""\nUse it as the starting point, but do not just ask them to repeat it.\n` : ''}
-Write the FIRST question of a ${QUESTIONS}-question practice, separately for each practice type below:
-${missing.map((m) => `- "${m}" (${MODE_INFO[m].name}): ${MODE_INFO[m].guide}`).join('\n')}
-
-Reply in JSON only, one question per type: {${missing.map((m) => `"${m}": "<question>"`).join(', ')}}`)
-    const cache = readFirst()
-    const entry = { ...cache[key] }
-    for (const m of missing) {
-      const q = r[m]
-      if (typeof q === 'string' && q.trim()) entry[m] = q.trim()
-    }
+    const made = await makePlans(topic, missing)
+    const cache = readPlans()
+    const entry = { ...cache[key], ...made }
     delete cache[key]
-    writeFirst({ ...cache, [key]: entry })
+    writePlans({ ...cache, [key]: entry })
   })()
     .catch(() => {}) // 失敗しても、はじめるを押したときに作る
     .finally(() => inflight.delete(key))
@@ -179,52 +182,50 @@ Reply in JSON only, one question per type: {${missing.map((m) => `"${m}": "<ques
   return p
 }
 
-/** 最初の質問：用意してあればすぐ使う（作っている途中なら待つ）。なければその場で作る */
-export async function takeFirst(topic: Topic, mode: Mode): Promise<string> {
+/** この回の 5 問：用意してあればすぐ使う（作っている途中なら待つ）。なければその場で作る */
+export async function takePlan(topic: Topic, mode: Mode): Promise<string[]> {
   const key = topicKey(topic)
-  if (!readFirst()[key]?.[mode]) await inflight.get(key)
-  const cache = readFirst()
-  const q = cache[key]?.[mode]
-  if (!q) return firstQuestion(topic, mode)
-  delete cache[key][mode]
-  writeFirst(cache)
-  return q
+  if (!ready(readPlans()[key]?.[mode])) await inflight.get(key)
+  const cache = readPlans()
+  const qs = cache[key]?.[mode]
+  if (ready(qs)) {
+    delete cache[key][mode]
+    writePlans(cache)
+    return qs
+  }
+  const made = (await makePlans(topic, [mode]))[mode]
+  if (!made) throw new Error('質問をもらえませんでした。もう一度どうぞ')
+  return made
 }
 
-export type Reply = { revised: string; tip: string; ideas: Idea[]; next: string; summary: string }
+export type Feedback = { revised: string; tip: string; ideas: Idea[]; summary: string }
 
-/** 答えを直したもの・ひとこと・広げ方の提案と、次の質問（最後の問題なら、まとめ） */
-export async function reply(topic: Topic, mode: Mode, turns: Turn[]): Promise<Reply> {
-  const n = turns.filter((t) => t.answer !== undefined).length
+/** n 問目の答えを直したもの・ひとこと・広げ方の提案（最後の問題なら、まとめも） */
+export async function feedback(topic: Topic, mode: Mode, turns: Turn[], n: number): Promise<Feedback> {
   const last = n >= QUESTIONS
-  const r = await callGeminiJson<Partial<Reply>>(`${context(topic, mode)}
+  const r = await callGeminiJson<Partial<Feedback>>(`${context(topic, mode)}
 
 Conversation so far:
-${history(turns)}
+${history(turns.slice(0, n))}
 
 The learner answered by voice (speech recognition). Recognition often mishears words, e.g. "pop smoke" for "PASMO", "sika" for "Suica": guess what they meant.
 IMPORTANT: The learner's main goal is to be able to TALK AT LENGTH in meetings. Long, rambling, detailed answers are GOOD. Never tell them to be shorter, more concise or to summarise. Praise length and detail, and help them say even more.
 
-About their LAST answer (A${n}):
+About answer A${n}:
 1. "revised": their answer with the mistakes corrected: grammar, wrong words, unnatural phrases and speech-recognition errors. Add punctuation. Keep ALL their ideas, their order and their length — do not shorten, summarise or drop anything, and do not add new ideas. Change as little as possible so they can see what was fixed.
 2. "tip": ONE line in Japanese (at most 60 characters): praise how much and how concretely they talked, and say one thing that would make it better from the point of view of the practice type. Never suggest making it shorter.
 3. "ideas": 1–2 suggestions to make the answer LONGER and easier to follow (e.g. add a reason, an example, a short story, a comparison with the UK, a feeling, or signposting like "There are a couple of reasons…", "On top of that…", "Anyway, to cut a long story short…"). Each: "ja" = what to add, in Japanese (one short sentence); "en" = 1–2 natural British English sentences they could ADD to their answer.
-${last ? `4. "next": "" (this was the last question).
-5. "summary": 2–3 sentences in Japanese: how they did across the ${QUESTIONS} answers (praise length and detail first), and one thing to try next time to talk even longer.` : `4. "next": your next question (question ${n + 1}) in English, reacting naturally to what they just said, like a real colleague. Ask in a way that invites a long answer.
-5. "summary": "".`}
-Reply in JSON only: {"revised": "...", "tip": "...", "ideas": [{"ja": "...", "en": "..."}], "next": "...", "summary": "..."}`)
-  const out: Reply = {
+${last ? `4. "summary": 2–3 sentences in Japanese: how they did across the ${QUESTIONS} answers (praise length and detail first), and one thing to try next time to talk even longer.` : `4. "summary": "".`}
+Reply in JSON only: {"revised": "...", "tip": "...", "ideas": [{"ja": "...", "en": "..."}], "summary": "..."}`)
+  return {
     revised: String(r.revised ?? '').trim(),
     tip: String(r.tip ?? '').trim(),
     ideas: (Array.isArray(r.ideas) ? r.ideas : [])
       .slice(0, 2)
       .map((x) => ({ ja: String(x?.ja ?? '').trim(), en: String(x?.en ?? '').trim() }))
       .filter((x) => x.en),
-    next: String(r.next ?? '').trim(),
     summary: String(r.summary ?? '').trim(),
   }
-  if (!last && !out.next) throw new Error('次の質問をもらえませんでした。もう一度どうぞ')
-  return out
 }
 
 /** 5 問答え終わった回 */

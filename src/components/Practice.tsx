@@ -1,18 +1,21 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { STORAGE_SYNCED, useLocalStorage } from '../hooks/useLocalStorage'
-import { MODE_INFO, MODES, newId, wordCount, type Turn, prefetchFirst, takeFirst, topicKey, QUESTIONS, reply, type Mode, type Session, type Topic } from '../lib/conversation'
+import { feedback, MODE_INFO, MODES, newId, prefetchPlans, QUESTIONS, takePlan, topicKey, wordCount, type Mode, type Session, type Topic, type Turn } from '../lib/conversation'
 import { markChanges } from '../lib/diff'
 import { PRICE, yen } from '../lib/earnings'
 import { loadScripts } from '../lib/scripts'
 import { speak, stopSpeaking } from '../lib/speech'
 import { scheduleSync, SYNC_CHANGED } from '../lib/sync'
 
-/** 練習中の回（この端末だけ。5問答え終わったら記録に入る） */
-type Current = Session & { next?: string }
+/** 練習中の回（この端末だけ。5問答え終わったら記録に入る）。plan はまだ聞いていない質問 */
+type Current = Session & { plan?: string[] }
 
 const RATES = [0.8, 0.9, 1, 1.1]
 
-export function Practice({ sessions, setSessions }: { sessions: Session[]; setSessions: (s: Session[]) => void }) {
+/** 添削を頼んでいる答え（回の ID:何問目） */
+const checking = new Set<string>()
+
+export function Practice({ sessions, setSessions }: { sessions: Session[]; setSessions: Dispatch<SetStateAction<Session[]>> }) {
   const [current, setCurrent] = useLocalStorage<Current | null>('conversation.current', null)
   const [rate, setRate] = useLocalStorage<number>('conversation.rate', 1)
   const [busy, setBusy] = useState(false)
@@ -26,8 +29,8 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
     setBusy(true)
     setError('')
     try {
-      const q = await takeFirst(topic, mode)
-      setCurrent({ id: newId(), at: new Date().toISOString(), mode, topic, turns: [{ question: q }] })
+      const [q, ...plan] = await takePlan(topic, mode)
+      setCurrent({ id: newId(), at: new Date().toISOString(), mode, topic, turns: [{ question: q }], plan })
       setAnswer('')
       say(q)
     } catch (e) {
@@ -37,35 +40,54 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
     }
   }
 
-  const send = async () => {
+  /** 回の n 問目に、届いた添削を書きこむ（練習中の回にも、記録に入った回にも） */
+  const patch = (id: string, n: number, change: Partial<Turn>, summary?: string) => {
+    const apply = <T extends Session>(s: T): T => ({
+      ...s,
+      turns: s.turns.map((t, i) => (i === n - 1 ? { ...t, ...change } : t)),
+      ...(summary ? { summary } : {}),
+    })
+    setCurrent((c) => (c && c.id === id ? apply(c) : c))
+    setSessions((list) => {
+      if (!list.some((s) => s.id === id)) return list
+      scheduleSync()
+      return list.map((s) => (s.id === id ? apply(s) : s))
+    })
+  }
+
+  /** 添削を裏で頼む。待たずに次の質問へ進める */
+  const check = (s: Session, n: number) => {
+    const key = `${s.id}:${n}`
+    if (checking.has(key)) return
+    checking.add(key)
+    patch(s.id, n, { failed: false })
+    feedback(s.topic, s.mode, s.turns, n)
+      .then((r) => patch(s.id, n, { revised: r.revised, tip: r.tip, ideas: r.ideas, failed: false }, r.summary))
+      .catch(() => patch(s.id, n, { failed: true }))
+      .finally(() => checking.delete(key))
+  }
+
+  const send = () => {
     if (!current || !answer.trim()) return
     const turns = [...current.turns]
-    turns[turns.length - 1] = { ...turns[turns.length - 1], answer: answer.trim() }
-    setBusy(true)
-    setError('')
-    try {
-      const r = await reply(current.topic, current.mode, turns)
-      turns[turns.length - 1] = { ...turns[turns.length - 1], revised: r.revised, tip: r.tip, ideas: r.ideas }
-      if (turns.length >= QUESTIONS) {
-        const done: Session = { id: current.id, at: current.at, doneAt: new Date().toISOString(), mode: current.mode, topic: current.topic, turns, summary: r.summary }
-        setSessions([...sessions, done])
-        setCurrent({ ...done })
-        scheduleSync()
-      } else {
-        setCurrent({ ...current, turns, next: r.next })
-      }
-      setAnswer('')
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setBusy(false)
+    const n = turns.length
+    turns[n - 1] = { ...turns[n - 1], answer: answer.trim() }
+    let next: Current = { ...current, turns }
+    if (n >= QUESTIONS) {
+      const done: Session = { id: current.id, at: current.at, doneAt: new Date().toISOString(), mode: current.mode, topic: current.topic, turns }
+      setSessions((list) => [...list, done])
+      scheduleSync()
+      next = { ...done }
     }
+    setCurrent(next)
+    setAnswer('')
+    check(next, n)
   }
 
   const goNext = () => {
-    if (!current?.next) return
-    const q = current.next
-    setCurrent({ ...current, turns: [...current.turns, { question: q }], next: undefined })
+    const [q, ...plan] = current?.plan ?? []
+    if (!current || !q) return
+    setCurrent({ ...current, turns: [...current.turns, { question: q }], plan })
     say(q)
   }
 
@@ -82,21 +104,22 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
   const m = MODE_INFO[current.mode]
   const turn = current.turns[current.turns.length - 1]
   const n = current.turns.length
+  const view = (t: Turn, i: number) => (
+    <TurnView key={i} turn={t} n={i + 1} onPlay={() => say(t.question)} checking={checking.has(`${current.id}:${i + 1}`)} onRetry={() => check(current, i + 1)} />
+  )
+  const saved = sessions.find((s) => s.id === current.id)
 
   // 5問終わった
   if (current.doneAt) {
+    const summary = current.summary ?? saved?.summary
     return (
       <section className="talk">
         <div className="talk-done">
           <p className="talk-done-title">🎉 {QUESTIONS}問、答えきりました</p>
           <p className="earned">💰 +{yen(PRICE.session)}</p>
-          {current.summary && <p className="talk-summary">{current.summary}</p>}
+          {summary ? <p className="talk-summary">{summary}</p> : <p className="muted small">まとめを書いてもらっています…</p>}
         </div>
-        <ol className="talk-log">
-          {current.turns.map((t, i) => (
-            <TurnView key={i} turn={t} n={i + 1} onPlay={() => say(t.question)} />
-          ))}
-        </ol>
+        <ol className="talk-log">{current.turns.map(view)}</ol>
         <div className="actions">
           <button className="primary-btn" onClick={quit}>
             もう1回する
@@ -121,14 +144,10 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
       </div>
       <p className="muted small talk-topic">{current.topic.title}</p>
 
-      {current.turns.slice(0, -1).length > 0 && (
+      {n > 1 && (
         <details className="talk-prev">
           <summary className="small muted">これまでのやりとり</summary>
-          <ol className="talk-log">
-            {current.turns.slice(0, -1).map((t, i) => (
-              <TurnView key={i} turn={t} n={i + 1} onPlay={() => say(t.question)} />
-            ))}
-          </ol>
+          <ol className="talk-log">{current.turns.slice(0, -1).map(view)}</ol>
         </details>
       )}
 
@@ -159,22 +178,18 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
             placeholder="キーボードのマイクで、話して答える（英語で）"
             value={answer}
             onChange={(e) => setAnswer(e.target.value)}
-            disabled={busy}
             lang="en"
             autoCapitalize="sentences"
           />
-          {error && <p className="error small">⚠️ {error}</p>}
           <div className="actions">
-            <button className="primary-btn" onClick={send} disabled={busy || !answer.trim()}>
-              {busy ? '考えています…' : '答える'}
+            <button className="primary-btn" onClick={send} disabled={!answer.trim()}>
+              答える
             </button>
           </div>
         </>
       ) : (
         <>
-          <ol className="talk-log" start={n}>
-            <TurnView turn={turn} n={n} onPlay={() => say(turn.question)} />
-          </ol>
+          <ol className="talk-log">{view(turn, n - 1)}</ol>
           <div className="actions">
             <button className="primary-btn" onClick={goNext}>
               次の質問へ ▶
@@ -186,7 +201,7 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
   )
 }
 
-function TurnView({ turn, n, onPlay }: { turn: Turn; n: number; onPlay: () => void }) {
+function TurnView({ turn, n, onPlay, checking, onRetry }: { turn: Turn; n: number; onPlay: () => void; checking: boolean; onRetry: () => void }) {
   const fixed = turn.answer && turn.revised ? markChanges(turn.answer, turn.revised) : []
   return (
     <li className="turn">
@@ -206,6 +221,18 @@ function TurnView({ turn, n, onPlay }: { turn: Turn; n: number; onPlay: () => vo
           </p>
           <p>{turn.answer}</p>
         </div>
+      )}
+      {turn.answer !== undefined && !turn.tip && !turn.revised && !turn.better && (
+        checking ? (
+          <p className="muted small">✏️ 添削しています…（待たずに次の質問へ進めます）</p>
+        ) : (
+          <p className="small">
+            {turn.failed ? '⚠️ 添削をもらえませんでした。' : ''}
+            <button className="link-btn small" onClick={onRetry}>
+              添削をたのむ
+            </button>
+          </p>
+        )
       )}
       {turn.tip && <p className="turn-tip">💡 {turn.tip}</p>}
       {fixed.length > 0 && (
@@ -286,7 +313,7 @@ function Setup({ busy, error, onStart }: { busy: boolean; error: string; onStart
   const key = topic ? topicKey(topic) : ''
   useEffect(() => {
     if (!topic) return
-    const t = window.setTimeout(() => void prefetchFirst(topic), topic.speechId ? 300 : 1500)
+    const t = window.setTimeout(() => void prefetchPlans(topic), topic.speechId ? 300 : 1500)
     return () => window.clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
