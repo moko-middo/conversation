@@ -117,6 +117,71 @@ Reply in JSON only: {"question": "<your question in English>"}`)
   return String(r.question).trim()
 }
 
+// ── 最初の質問を先に考えておく ──────────────────
+// テーマをえらんだら、7種類それぞれの最初の質問を裏でまとめて作っておく（はじめるを押したらすぐ聞けるように）。
+// 使った質問は消して、次にそのテーマをえらんだときに新しく作る（毎回同じ質問にならないように）
+
+const FIRST = 'conversation.firstQuestions'
+type FirstCache = Record<string, Partial<Record<Mode, string>>>
+const KEEP = 20 // 覚えておくテーマの数
+
+export const topicKey = (t: Topic) => t.speechId ?? `free:${t.title}`
+const readFirst = (): FirstCache => {
+  try {
+    return JSON.parse(localStorage.getItem(FIRST) ?? '{}') ?? {}
+  } catch {
+    return {}
+  }
+}
+const writeFirst = (c: FirstCache) => {
+  const keys = Object.keys(c).slice(-KEEP)
+  localStorage.setItem(FIRST, JSON.stringify(Object.fromEntries(keys.map((k) => [k, c[k]]))))
+}
+const inflight = new Map<string, Promise<void>>()
+
+/** まだ用意していない種類の最初の質問を、1回の呼び出しでまとめて作っておく */
+export function prefetchFirst(topic: Topic): Promise<void> {
+  const key = topicKey(topic)
+  const missing = MODES.filter((m) => !readFirst()[key]?.[m])
+  if (missing.length === 0) return Promise.resolve()
+  const running = inflight.get(key)
+  if (running) return running
+  const p = (async () => {
+    const r = await callGeminiJson<Partial<Record<Mode, string>>>(`${ROLE}
+
+Topic of the conversation: ${topic.title}
+${topic.script ? `The learner has prepared and practised this talk on the topic (their own words):\n"""\n${topic.script}\n"""\nUse it as the starting point, but do not just ask them to repeat it.\n` : ''}
+Write the FIRST question of a ${QUESTIONS}-question practice, separately for each practice type below:
+${missing.map((m) => `- "${m}" (${MODE_INFO[m].name}): ${MODE_INFO[m].guide}`).join('\n')}
+
+Reply in JSON only, one question per type: {${missing.map((m) => `"${m}": "<question>"`).join(', ')}}`)
+    const cache = readFirst()
+    const entry = { ...cache[key] }
+    for (const m of missing) {
+      const q = r[m]
+      if (typeof q === 'string' && q.trim()) entry[m] = q.trim()
+    }
+    delete cache[key]
+    writeFirst({ ...cache, [key]: entry })
+  })()
+    .catch(() => {}) // 失敗しても、はじめるを押したときに作る
+    .finally(() => inflight.delete(key))
+  inflight.set(key, p)
+  return p
+}
+
+/** 最初の質問：用意してあればすぐ使う（作っている途中なら待つ）。なければその場で作る */
+export async function takeFirst(topic: Topic, mode: Mode): Promise<string> {
+  const key = topicKey(topic)
+  if (!readFirst()[key]?.[mode]) await inflight.get(key)
+  const cache = readFirst()
+  const q = cache[key]?.[mode]
+  if (!q) return firstQuestion(topic, mode)
+  delete cache[key][mode]
+  writeFirst(cache)
+  return q
+}
+
 export type Reply = { tip: string; better: string; next: string; summary: string }
 
 /** 答えへのひとことアドバイスと、次の質問（最後の問題なら、まとめ） */

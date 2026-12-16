@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { STORAGE_SYNCED, useLocalStorage } from '../hooks/useLocalStorage'
-import { firstQuestion, MODE_INFO, MODES, newId, QUESTIONS, reply, type Mode, type Session, type Topic } from '../lib/conversation'
+import { MODE_INFO, MODES, newId, prefetchFirst, takeFirst, topicKey, QUESTIONS, reply, type Mode, type Session, type Topic } from '../lib/conversation'
 import { PRICE, yen } from '../lib/earnings'
 import { loadScripts } from '../lib/scripts'
 import { speak, stopSpeaking } from '../lib/speech'
@@ -25,7 +25,7 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
     setBusy(true)
     setError('')
     try {
-      const q = await firstQuestion(topic, mode)
+      const q = await takeFirst(topic, mode)
       setCurrent({ id: newId(), at: new Date().toISOString(), mode, topic, turns: [{ question: q }] })
       setAnswer('')
       say(q)
@@ -241,6 +241,15 @@ function Setup({ busy, error, onStart }: { busy: boolean; error: string; onStart
           return s ? { speechId: s.speechId, title: s.title, script: s.script } : null
         })()
   const shown = showAll ? scripts : scripts.slice(0, 5)
+
+  // えらんだテーマの最初の質問を、裏で先に考えておいてもらう（自由なテーマは、書き終わるのを少し待ってから）
+  const key = topic ? topicKey(topic) : ''
+  useEffect(() => {
+    if (!topic) return
+    const t = window.setTimeout(() => void prefetchFirst(topic), topic.speechId ? 300 : 1500)
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
 
   return (
     <section className="setup">
