@@ -1,14 +1,21 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Analysis } from './components/Analysis'
+import { Confetti } from './components/Confetti'
 import { Earnings } from './components/Earnings'
+import { GoalBar } from './components/GoalBar'
 import { GeminiSettings } from './components/GeminiSettings'
 import { History } from './components/History'
 import { Practice } from './components/Practice'
 import { SyncSettings, useSyncConfig } from './components/SyncSettings'
 import { useLocalStorage } from './hooks/useLocalStorage'
+import { useGoalCelebration } from './hooks/useGoalCelebration'
 import { useNewVersion } from './hooks/useNewVersion'
+import { dayOf, goalOf } from './lib/celebrate'
 import { SESSIONS, type Session } from './lib/conversation'
 import { earningLedger, yen } from './lib/earnings'
+
+/** 1日の目標（何回やるか） */
+const GOAL = 1
 import { syncNow } from './lib/sync'
 
 type Tab = 'practice' | 'analysis' | 'history' | 'settings' | 'rewards' // rewards は💰ボタンから開くページ
@@ -26,6 +33,10 @@ export default function App() {
   const ledger = useMemo(() => earningLedger(sessions), [sessions])
   const earned = ledger.reduce((s, e) => s + e.amount, 0)
   const sync = useSyncConfig()
+  const goal = goalOf(sessions.filter((s) => s.doneAt).map((s) => s.doneAt!), GOAL)
+  const [sound, setSound] = useLocalStorage('conversation.sound', true)
+  const celebrate = useGoalCelebration(goal.today, GOAL, sound)
+  const todayEarned = ledger.filter((e) => dayOf(new Date(e.at)) === dayOf(new Date())).reduce((s, e) => s + e.amount, 0)
   const updateReady = useNewVersion()
 
   // GitHub との同期: 開いたとき・電波が戻ったとき・アプリを離れたとき
@@ -52,7 +63,14 @@ export default function App() {
             💰 {yen(earned)}
           </button>
         </div>
+        <GoalBar goal={goal} unit="回" sound={sound} onToggleSound={() => setSound(!sound)} />
       </header>
+      {celebrate && (
+        <Confetti
+          title="🎉 今日の目標達成！"
+          lines={[{ text: `🔥 ${goal.streak}日連続` }, { text: `💰 今日 +${yen(todayEarned)}`, earned: true }]}
+        />
+      )}
       {updateReady && (
         <button className="update-banner" onClick={() => location.reload()}>
           ✨ 新しい版が届きました。タップして更新
