@@ -8,7 +8,9 @@ import { MODE_INFO, type Session } from './conversation'
 export const EARNINGS = 'conversation.earnings'
 
 /** 1回（5問）答えきる。スピーキング練習の1題（100円）より少し安く */
-export const PRICE = { session: 80 }
+export const PRICE = { session: 80, silent: 40 }
+/** 🤫 だまってモードは、声を出す回より少なめ */
+export const priceOf = (s: Session) => (s.silent ? PRICE.silent : PRICE.session)
 
 export type Line = { label: string; amount: number }
 export type Earning = { id: string; at: string; label: string; amount: number; detail: Line[] }
@@ -18,8 +20,9 @@ export function earningLedger(sessions: Session[]): Earning[] {
     .filter((s) => s.doneAt)
     .map((s) => {
       const m = MODE_INFO[s.mode]
-      const detail = [{ label: `${m?.icon ?? '💬'} ${m?.name ?? s.mode}`, amount: PRICE.session }]
-      return { id: `session:${s.id}`, at: s.doneAt!, label: '💬 英会話を1回', amount: PRICE.session, detail }
+      const amount = priceOf(s)
+      const detail = [{ label: `${m?.icon ?? '💬'} ${m?.name ?? s.mode}`, amount }]
+      return { id: `session:${s.id}`, at: s.doneAt!, label: s.silent ? '🤫 英会話を1回（だまって）' : '💬 英会話を1回', amount, detail }
     })
     .sort((a, b) => a.at.localeCompare(b.at))
 }

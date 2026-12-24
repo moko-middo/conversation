@@ -33,3 +33,15 @@ export const stopSpeaking = () => {
 
 // 声の一覧はあとから読み込まれる端末があるので、先に読み込んでおく
 if (typeof window !== 'undefined' && 'speechSynthesis' in window) speechSynthesis.getVoices()
+
+/** 日本語で読み上げる（🤫 だまってモードの言い回しの説明） */
+export function speakJa(text: string, onEnd?: () => void) {
+  if (!('speechSynthesis' in window)) return
+  speechSynthesis.cancel()
+  const u = new SpeechSynthesisUtterance(text)
+  u.lang = 'ja-JP'
+  const ja = speechSynthesis.getVoices().find((v) => /^ja[-_]JP$/i.test(v.lang))
+  if (ja) u.voice = ja
+  if (onEnd) u.onend = () => onEnd()
+  speechSynthesis.speak(u)
+}

@@ -78,6 +78,10 @@ export type Turn = {
   failed?: boolean
   /** もっと自然な言い方（英語）。前の版の記録だけ */
   better?: string
+  /** 🤫 だまってモードのお手本の答え */
+  model?: string
+  /** 🤫 お手本の中の、使えそうな言い回し */
+  phrase?: Idea
 }
 
 export type Idea = { ja: string; en: string }
@@ -99,6 +103,8 @@ export type Session = {
   count?: number
   /** 🧘 ストレッチモード（声だけ）でやった回 */
   stretch?: boolean
+  /** 🤫 だまってモード（頭の中で答えて、お手本を聞く）でやった回 */
+  silent?: boolean
 }
 
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
@@ -230,6 +236,28 @@ Reply in JSON only: {"revised": "...", "tip": "...", "ideas": [{"ja": "...", "en
       .filter((x) => x.en),
     summary: String(r.summary ?? '').trim(),
   }
+}
+
+export type Model = { model: string; phrase: Idea }
+
+/** 🤫 だまってモード: 質問ごとの「長く話すお手本」と、使えそうな言い回し 1 つ */
+export async function modelAnswers(topic: Topic, mode: Mode, questions: string[]): Promise<Model[]> {
+  const r = await callGeminiJson<{ answers?: { model?: string; phrase?: { en?: string; ja?: string } }[] }>(`${context(topic, mode)}
+
+The learner will answer these questions silently in their head, then listen to a model answer.
+Questions:
+${questions.map((q, i) => `Q${i + 1}: ${q}`).join('\n')}
+
+For EACH question, write:
+- "model": a model answer the learner could say in a meeting, as the learner (first person), in natural spoken British English. About 30 seconds when spoken (4–5 sentences, 70–90 words). Talk at length: give a reason, a concrete example or short story, and signposting ("The main thing is…", "On top of that…", "To be honest…"). Follow the practice type above. Use the learner's script and situation when there is one. Each answer continues the same conversation.
+- "phrase": ONE useful phrase from that model answer: "en" = the phrase exactly as in the answer; "ja" = a short Japanese explanation of what it means and when to use it (at most 50 characters).
+Reply in JSON only: {"answers": [{"model": "...", "phrase": {"en": "...", "ja": "..."}}, ...]} with ${questions.length} items in order.`)
+  const list = (Array.isArray(r.answers) ? r.answers : []).map((a) => ({
+    model: String(a?.model ?? '').trim(),
+    phrase: { en: String(a?.phrase?.en ?? '').trim(), ja: String(a?.phrase?.ja ?? '').trim() },
+  }))
+  if (list.length < questions.length || list.some((a) => !a.model)) throw new Error('お手本をもらえませんでした。もう一度どうぞ')
+  return list.slice(0, questions.length)
 }
 
 /** 5 問答え終わった回 */

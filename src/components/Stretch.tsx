@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { MODE_INFO, type Mode, type Topic, type Turn } from '../lib/conversation'
 import { speak, stopSpeaking } from '../lib/speech'
+import { useWakeLock } from '../hooks/useWakeLock'
 
 /**
  * 🧘 ストレッチモード（声だけ）。
@@ -62,18 +63,7 @@ export function Stretch({ topic, mode, questions, rate, onDone, onQuit }: Props)
   const heard = () => join(committed.current, session.current)
 
   // 画面を消さない
-  useEffect(() => {
-    let lock: { release: () => Promise<void> } | null = null
-    const nav = navigator as unknown as { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } }
-    const get = () => nav.wakeLock?.request('screen').then((l) => (lock = l)).catch(() => {})
-    void get()
-    const again = () => document.visibilityState === 'visible' && void get()
-    document.addEventListener('visibilitychange', again)
-    return () => {
-      document.removeEventListener('visibilitychange', again)
-      void lock?.release().catch(() => {})
-    }
-  }, [])
+  useWakeLock()
 
   const stopListening = () => {
     listening.current = false
