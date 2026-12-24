@@ -95,6 +95,10 @@ export type Session = {
   turns: Turn[]
   /** 最後のまとめ（日本語） */
   summary?: string
+  /** 質問の数（🧘 ストレッチモードは 3。ないときは QUESTIONS） */
+  count?: number
+  /** 🧘 ストレッチモード（声だけ）でやった回 */
+  stretch?: boolean
 }
 
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
@@ -201,8 +205,8 @@ export async function takePlan(topic: Topic, mode: Mode): Promise<string[]> {
 export type Feedback = { revised: string; tip: string; ideas: Idea[]; summary: string }
 
 /** n 問目の答えを直したもの・ひとこと・広げ方の提案（最後の問題なら、まとめも） */
-export async function feedback(topic: Topic, mode: Mode, turns: Turn[], n: number): Promise<Feedback> {
-  const last = n >= QUESTIONS
+export async function feedback(topic: Topic, mode: Mode, turns: Turn[], n: number, total = QUESTIONS): Promise<Feedback> {
+  const last = n >= total
   const r = await callGeminiJson<Partial<Feedback>>(`${context(topic, mode)}
 
 Conversation so far:
@@ -215,7 +219,7 @@ About answer A${n}:
 1. "revised": their answer with the mistakes corrected: grammar, wrong words, unnatural phrases and speech-recognition errors. Add punctuation. Keep ALL their ideas, their order and their length — do not shorten, summarise or drop anything, and do not add new ideas. Change as little as possible so they can see what was fixed.
 2. "tip": ONE line in Japanese (at most 60 characters): praise how much and how concretely they talked, and say one thing that would make it better from the point of view of the practice type. Never suggest making it shorter.
 3. "ideas": 1–2 suggestions to make the answer LONGER and easier to follow (e.g. add a reason, an example, a short story, a comparison with the UK, a feeling, or signposting like "There are a couple of reasons…", "On top of that…", "Anyway, to cut a long story short…"). Each: "ja" = what to add, in Japanese (one short sentence); "en" = 1–2 natural British English sentences they could ADD to their answer.
-${last ? `4. "summary": 2–3 sentences in Japanese: how they did across the ${QUESTIONS} answers (praise length and detail first), and one thing to try next time to talk even longer.` : `4. "summary": "".`}
+${last ? `4. "summary": 2–3 sentences in Japanese: how they did across the ${total} answers (praise length and detail first), and one thing to try next time to talk even longer.` : `4. "summary": "".`}
 Reply in JSON only: {"revised": "...", "tip": "...", "ideas": [{"ja": "...", "en": "..."}], "summary": "..."}`)
   return {
     revised: String(r.revised ?? '').trim(),

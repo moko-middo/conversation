@@ -2003,3 +2003,41 @@ mark {
 .turn .turn-ideas p {
   display: block;
 }
+
+/* 🧘 ストレッチモード */
+.stretch-start {
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.stretch-start .primary-btn {
+  width: 100%;
+}
+.stretch-state {
+  margin: 28px 0 12px;
+  text-align: center;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.stretch-state.listening {
+  color: var(--primary);
+}
+.stretch-heard {
+  min-height: 4.5em;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text-muted);
+}
+.stretch-next {
+  display: block;
+  width: 100%;
+  margin: 16px 0;
+  padding: 28px 0;
+  border: none;
+  border-radius: 16px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 1.2rem;
+  font-weight: 700;
+}

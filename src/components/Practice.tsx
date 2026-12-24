@@ -5,12 +5,15 @@ import { markChanges } from '../lib/diff'
 import { PRICE, yen } from '../lib/earnings'
 import { loadScripts } from '../lib/scripts'
 import { speak, stopSpeaking } from '../lib/speech'
+import { canStretch, Stretch } from './Stretch'
 import { scheduleSync, SYNC_CHANGED } from '../lib/sync'
 
 /** 練習中の回（この端末だけ。5問答え終わったら記録に入る）。plan はまだ聞いていない質問 */
 type Current = Session & { plan?: string[] }
 
 const RATES = [0.8, 0.9, 1, 1.1]
+/** 🧘 ストレッチモードの質問の数 */
+const STRETCH_QUESTIONS = 3
 
 /** 添削を頼んでいる答え（回の ID:何問目） */
 const checking = new Set<string>()
@@ -21,6 +24,8 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [answer, setAnswer] = useState('')
+
+  const [stretch, setStretch] = useState<{ id: string; at: string; topic: Topic; mode: Mode; questions: string[] } | null>(null)
 
   const say = (text: string, r = rate) => speak(text, { rate: r })
   useEffect(() => () => stopSpeaking(), [])
@@ -38,6 +43,37 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
     } finally {
       setBusy(false)
     }
+  }
+
+  /** 🧘 ストレッチモード: テーマと種類はアプリが決める（種類は前の回の次。テーマは新しいスクリプトから順に） */
+  const startStretch = async () => {
+    const scripts = loadScripts().slice(0, 5)
+    const last = [...sessions].reverse().find((s) => s.stretch)
+    const mode = MODES[(MODES.indexOf(last?.mode ?? MODES[MODES.length - 1]) + 1) % MODES.length]
+    const used = sessions.filter((s) => s.stretch).length
+    const pick = scripts.length ? scripts[used % scripts.length] : null
+    const topic: Topic = pick ? { speechId: pick.speechId, title: pick.title, script: pick.script } : { title: 'Your day today' }
+    setBusy(true)
+    setError('')
+    try {
+      const questions = (await takePlan(topic, mode)).slice(0, STRETCH_QUESTIONS)
+      setStretch({ id: newId(), at: new Date().toISOString(), topic, mode, questions })
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const finishStretch = (turns: Turn[]) => {
+    if (!stretch) return
+    const done: Session = { id: stretch.id, at: stretch.at, doneAt: new Date().toISOString(), mode: stretch.mode, topic: stretch.topic, turns, count: turns.length, stretch: true }
+    setStretch(null)
+    setSessions((list) => (list.some((s) => s.id === done.id) ? list : [...list, done]))
+    scheduleSync()
+    // 開いたときに、添削とまとめが見えるように
+    setCurrent(done)
+    turns.forEach((_, i) => check(done, i + 1))
   }
 
   /** 回の n 問目に、届いた添削を書きこむ（練習中の回にも、記録に入った回にも） */
@@ -61,7 +97,7 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
     if (checking.has(key)) return
     checking.add(key)
     patch(s.id, n, { failed: false })
-    feedback(s.topic, s.mode, s.turns, n)
+    feedback(s.topic, s.mode, s.turns, n, s.count ?? QUESTIONS)
       .then((r) => patch(s.id, n, { revised: r.revised, tip: r.tip, ideas: r.ideas, failed: false }, r.summary))
       .catch(() => patch(s.id, n, { failed: true }))
       .finally(() => checking.delete(key))
@@ -120,7 +156,9 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
     }
   }
 
-  if (!current) return <Setup busy={busy} error={error} onStart={start} />
+  if (stretch)
+    return <Stretch {...stretch} rate={rate} onDone={finishStretch} onQuit={() => setStretch(null)} />
+  if (!current) return <Setup busy={busy} error={error} onStart={start} onStretch={() => void startStretch()} />
 
   const m = MODE_INFO[current.mode]
   const turn = current.turns[current.turns.length - 1]
@@ -136,7 +174,7 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
     return (
       <section className="talk">
         <div className="talk-done">
-          <p className="talk-done-title">🎉 {QUESTIONS}問、答えきりました</p>
+          <p className="talk-done-title">🎉 {current.turns.length}問、答えきりました{current.stretch ? '（🧘 ストレッチ）' : ''}</p>
           <p className="earned">💰 +{yen(PRICE.session)}</p>
           {summary ? <p className="talk-summary">{summary}</p> : <p className="muted small">まとめを書いてもらっています…</p>}
         </div>
@@ -293,7 +331,7 @@ function TurnView({ turn, n, onPlay, checking, onRetry }: { turn: Turn; n: numbe
 }
 
 /** 題と練習の種類をえらぶ */
-function Setup({ busy, error, onStart }: { busy: boolean; error: string; onStart: (t: Topic, m: Mode) => void }) {
+function Setup({ busy, error, onStart, onStretch }: { busy: boolean; error: string; onStart: (t: Topic, m: Mode) => void; onStretch: () => void }) {
   const [version, setVersion] = useState(0)
   useEffect(() => {
     const reload = () => setVersion((v) => v + 1)
@@ -334,6 +372,14 @@ function Setup({ busy, error, onStart }: { busy: boolean; error: string; onStart
 
   return (
     <section className="setup">
+      {canStretch() && (
+        <div className="stretch-start">
+          <button className="primary-btn" disabled={busy} onClick={onStretch}>
+            {busy ? '同僚が質問を考えています…' : `🧘 ストレッチしながら（声だけ・${STRETCH_QUESTIONS}問）`}
+          </button>
+          <p className="muted small">テーマと種類はおまかせ。質問を読み上げるので、声で答えるだけ。画面は見なくて大丈夫です。</p>
+        </div>
+      )}
       <h3 className="section-title">① 話すテーマ</h3>
       <div className="pick-list">
         {shown.map((s) => (
