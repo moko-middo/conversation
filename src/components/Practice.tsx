@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { STORAGE_SYNCED, useLocalStorage } from '../hooks/useLocalStorage'
-import { feedback, modelAnswers, type Model, MODE_INFO, MODES, newId, prefetchPlans, QUESTIONS, takePlan, topicKey, wordCount, type Mode, type Session, type Topic, type Turn } from '../lib/conversation'
+import { feedback, modelAnswers, MODE_INFO, MODES, newId, prefetchPlans, QUESTIONS, takePlan, topicKey, wordCount, type Mode, type Session, type Topic, type Turn } from '../lib/conversation'
 import { markChanges } from '../lib/diff'
 import { PRICE, priceOf, yen } from '../lib/earnings'
 import { loadScripts } from '../lib/scripts'
 import { speak, stopSpeaking } from '../lib/speech'
 import { canStretch, Stretch } from './Stretch'
-import { Silent } from './Silent'
 import { scheduleSync, SYNC_CHANGED } from '../lib/sync'
 
 /** 練習中の回（この端末だけ。5問答え終わったら記録に入る）。plan はまだ聞いていない質問 */
@@ -27,7 +26,6 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
   const [answer, setAnswer] = useState('')
 
   const [stretch, setStretch] = useState<{ id: string; at: string; topic: Topic; mode: Mode; questions: string[] } | null>(null)
-  const [silent, setSilent] = useState<{ id: string; at: string; topic: Topic; mode: Mode; questions: string[]; models: Model[] } | null>(null)
 
   const say = (text: string, r = rate) => speak(text, { rate: r })
   useEffect(() => () => stopSpeaking(), [])
@@ -48,7 +46,7 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
   }
 
   /** 🧘 ストレッチモード: テーマと種類はアプリが決める（種類は前の回の次。テーマは新しいスクリプトから順に） */
-  const startStretch = (quiet: boolean) => async () => {
+  const startStretch = async () => {
     const scripts = loadScripts().slice(0, 5)
     const auto = sessions.filter((s) => s.stretch || s.silent)
     const last = auto[auto.length - 1]
@@ -60,8 +58,7 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
     try {
       const questions = (await takePlan(topic, mode)).slice(0, STRETCH_QUESTIONS)
       const base = { id: newId(), at: new Date().toISOString(), topic, mode, questions }
-      if (quiet) setSilent({ ...base, models: await modelAnswers(topic, mode, questions) })
-      else setStretch(base)
+      setStretch(base)
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -78,16 +75,6 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
     // 開いたときに、添削とまとめが見えるように
     setCurrent(done)
     turns.forEach((_, i) => check(done, i + 1))
-  }
-
-  /** 🤫 だまってモードの記録（添削はないので、そのまま記録に入れる） */
-  const finishSilent = (turns: Turn[]) => {
-    if (!silent) return
-    const done: Session = { id: silent.id, at: silent.at, doneAt: new Date().toISOString(), mode: silent.mode, topic: silent.topic, turns, count: turns.length, silent: true }
-    setSilent(null)
-    setSessions((list) => (list.some((s) => s.id === done.id) ? list : [...list, done]))
-    scheduleSync()
-    setCurrent(done)
   }
 
   /** 回の n 問目に、届いた添削を書きこむ（練習中の回にも、記録に入った回にも） */
@@ -117,21 +104,36 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
       .finally(() => checking.delete(key))
   }
 
-  const send = () => {
-    if (!current || !answer.trim()) return
+  /** 声に出せなかった問題のお手本を、裏で作る */
+  const makeModel = (s: Session, n: number) => {
+    const key = `${s.id}:${n}`
+    if (checking.has(key)) return
+    checking.add(key)
+    patch(s.id, n, { failed: false })
+    modelAnswers(s.topic, s.mode, [s.turns[n - 1].question])
+      .then(([m]) => patch(s.id, n, { model: m.model, phrase: m.phrase, failed: false }))
+      .catch(() => patch(s.id, n, { failed: true }))
+      .finally(() => checking.delete(key))
+  }
+
+  /** skip: 声に出せないので、頭の中で答えて次へ（添削はなく、あとでお手本を見る） */
+  const send = (skip = false) => {
+    if (!current || (!skip && !answer.trim())) return
     const turns = [...current.turns]
     const n = turns.length
-    turns[n - 1] = { ...turns[n - 1], answer: answer.trim() }
+    turns[n - 1] = skip ? { ...turns[n - 1], skipped: true } : { ...turns[n - 1], answer: answer.trim() }
     let next: Current = { ...current, turns }
     if (n >= QUESTIONS) {
-      const done: Session = { id: current.id, at: current.at, doneAt: new Date().toISOString(), mode: current.mode, topic: current.topic, turns }
+      const silent = turns.every((t) => t.skipped)
+      const done: Session = { id: current.id, at: current.at, doneAt: new Date().toISOString(), mode: current.mode, topic: current.topic, turns, ...(silent ? { silent } : {}) }
       setSessions((list) => [...list, done])
       scheduleSync()
       next = { ...done }
     }
     setCurrent(next)
     setAnswer('')
-    check(next, n)
+    if (skip) makeModel(next, n)
+    else check(next, n)
     // 添削は 5 問終わってからまとめて見る。答えたらすぐ次の質問へ
     if (n < QUESTIONS) void goNext(next)
   }
@@ -172,15 +174,13 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
 
   if (stretch)
     return <Stretch {...stretch} rate={rate} onDone={finishStretch} onQuit={() => setStretch(null)} />
-  if (silent) return <Silent {...silent} rate={rate} onDone={finishSilent} onQuit={() => setSilent(null)} />
-  if (!current)
-    return <Setup busy={busy} error={error} onStart={start} onStretch={() => void startStretch(false)()} onSilent={() => void startStretch(true)()} />
+  if (!current) return <Setup busy={busy} error={error} onStart={start} onStretch={() => void startStretch()} />
 
   const m = MODE_INFO[current.mode]
   const turn = current.turns[current.turns.length - 1]
   const n = current.turns.length
   const view = (t: Turn, i: number) => (
-    <TurnView key={i} turn={t} n={i + 1} onPlay={() => say(t.question)} checking={checking.has(`${current.id}:${i + 1}`)} onRetry={() => check(current, i + 1)} />
+    <TurnView key={i} turn={t} n={i + 1} onPlay={() => say(t.question)} checking={checking.has(`${current.id}:${i + 1}`)} onRetry={() => (t.skipped ? makeModel(current, i + 1) : check(current, i + 1))} />
   )
   const saved = sessions.find((s) => s.id === current.id)
 
@@ -191,10 +191,11 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
       <section className="talk">
         <div className="talk-done">
           <p className="talk-done-title">
-            🎉 {current.turns.length}問、{current.silent ? 'お手本まで聞きました（🤫 だまって）' : `答えきりました${current.stretch ? '（🧘 ストレッチ）' : ''}`}
+            🎉 {current.turns.length}問、答えきりました{current.stretch ? '（🧘 ストレッチ）' : ''}
           </p>
           <p className="earned">💰 +{yen(priceOf(current))}</p>
-          {current.silent ? null : summary ? <p className="talk-summary">{summary}</p> : <p className="muted small">まとめを書いてもらっています…</p>}
+          {/* まとめは、最後の問題を声で答えたときだけ */}
+          {current.turns[current.turns.length - 1]?.skipped ? null : summary ? <p className="talk-summary">{summary}</p> : <p className="muted small">まとめを書いてもらっています…</p>}
         </div>
         <ol className="talk-log">{current.turns.map(view)}</ol>
         <div className="actions">
@@ -252,7 +253,10 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
             autoCapitalize="sentences"
           />
           <div className="actions">
-            <button className="primary-btn" onClick={send} disabled={!answer.trim()}>
+            <button className="sub-btn" onClick={() => send(true)}>
+              🤫 声に出せない → 次へ
+            </button>
+            <button className="primary-btn" onClick={() => send()} disabled={!answer.trim()}>
               答える
             </button>
           </div>
@@ -291,6 +295,19 @@ function TurnView({ turn, n, onPlay, checking, onRetry }: { turn: Turn; n: numbe
           </p>
           <p>{turn.answer}</p>
         </div>
+      )}
+      {turn.skipped && <p className="muted small">🤫 頭の中で答えました</p>}
+      {turn.skipped && !turn.model && (
+        checking ? (
+          <p className="muted small">🎧 お手本を作っています…</p>
+        ) : (
+          <p className="small">
+            {turn.failed ? '⚠️ お手本をもらえませんでした。' : ''}
+            <button className="link-btn small" onClick={onRetry}>
+              お手本をたのむ
+            </button>
+          </p>
+        )
       )}
       {turn.answer !== undefined && !turn.tip && !turn.revised && !turn.better && (
         checking ? (
@@ -372,7 +389,7 @@ function TurnView({ turn, n, onPlay, checking, onRetry }: { turn: Turn; n: numbe
 }
 
 /** 題と練習の種類をえらぶ */
-function Setup({ busy, error, onStart, onStretch, onSilent }: { busy: boolean; error: string; onStart: (t: Topic, m: Mode) => void; onStretch: () => void; onSilent: () => void }) {
+function Setup({ busy, error, onStart, onStretch }: { busy: boolean; error: string; onStart: (t: Topic, m: Mode) => void; onStretch: () => void }) {
   const [version, setVersion] = useState(0)
   useEffect(() => {
     const reload = () => setVersion((v) => v + 1)
@@ -413,20 +430,13 @@ function Setup({ busy, error, onStart, onStretch, onSilent }: { busy: boolean; e
 
   return (
     <section className="setup">
-      <div className="stretch-start">
-        <button className="primary-btn" disabled={busy} onClick={onSilent}>
-          {busy ? '同僚が質問とお手本を考えています…' : `🤫 だまって（声なし・${STRETCH_QUESTIONS}問）`}
-        </button>
-        <p className="muted small">質問を聞いて、頭の中で英語で答える → お手本を2回聞く → 使えそうな言い回しを1つ。声を出さずに、画面も見ずにできます。1回 +{yen(PRICE.silent)}。</p>
-        {canStretch() && (
-          <>
-            <button className="sub-btn stretch-voice" disabled={busy} onClick={onStretch}>
-              🧘 ストレッチしながら（声で答える・{STRETCH_QUESTIONS}問）
-            </button>
-          </>
-        )}
-        <p className="muted small">テーマと種類はおまかせです。</p>
-      </div>
+      {canStretch() && (
+        <div className="stretch-start">
+          <button className="sub-btn stretch-voice" disabled={busy} onClick={onStretch}>
+            🧘 ストレッチしながら（声で答える・{STRETCH_QUESTIONS}問・テーマおまかせ）
+          </button>
+        </div>
+      )}
       <h3 className="section-title">① 話すテーマ</h3>
       <div className="pick-list">
         {shown.map((s) => (
@@ -476,7 +486,7 @@ function Setup({ busy, error, onStart, onStretch, onSilent }: { busy: boolean; e
         </button>
       </div>
       <p className="muted small">
-        イギリス人の同僚が、声で質問します（文字は答えたあとに出ます）。キーボードのマイクで話して答えてください。1回 {QUESTIONS}問答えきると +{yen(PRICE.session)}。
+        イギリス人の同僚が、声で質問します（文字は答えたあとに出ます）。キーボードのマイクで話して答えてください。1回 {QUESTIONS}問答えきると +{yen(PRICE.session)}。声に出せないときは「🤫 声に出せない → 次へ」で、頭の中で答えて進めます（その問題は添削のかわりに、最後にお手本が出ます。全部それで進めた回は +{yen(PRICE.silent)}）。
       </p>
     </section>
   )

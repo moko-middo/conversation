@@ -78,7 +78,9 @@ export type Turn = {
   failed?: boolean
   /** もっと自然な言い方（英語）。前の版の記録だけ */
   better?: string
-  /** 🤫 だまってモードのお手本の答え */
+  /** 声に出せなかったので、頭の中で答えて次へ進んだ */
+  skipped?: boolean
+  /** 🤫 声に出せなかった問題のお手本の答え */
   model?: string
   /** 🤫 お手本の中の、使えそうな言い回し */
   phrase?: Idea
@@ -124,8 +126,8 @@ There are ${QUESTIONS} questions in total.`
 
 const history = (turns: Turn[]) =>
   turns
-    .filter((t) => t.answer !== undefined)
-    .map((t, i) => `Q${i + 1} (you): ${t.question}\nA${i + 1} (learner): ${t.answer}`)
+    .filter((t) => t.answer !== undefined || t.skipped)
+    .map((t, i) => `Q${i + 1} (you): ${t.question}\nA${i + 1} (learner): ${t.skipped ? '(answered silently in their head; no text)' : t.answer}`)
     .join('\n')
 
 // ── 質問を先にまとめて作っておく ──────────────────
