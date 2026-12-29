@@ -12,7 +12,9 @@ import { useGoalCelebration } from './hooks/useGoalCelebration'
 import { useNewVersion } from './hooks/useNewVersion'
 import { dayOf, goalOf } from './lib/celebrate'
 import { SESSIONS, type Session } from './lib/conversation'
-import { earningLedger, yen } from './lib/earnings'
+import { WeekBar } from './components/WeekBar'
+import { speakingDays, spokenThisWeek } from './lib/week'
+import { earningLedger, spokenDays, yen } from './lib/earnings'
 
 /** 1日の目標（何回やるか） */
 const GOAL = 1
@@ -64,6 +66,7 @@ export default function App() {
           </button>
         </div>
         <GoalBar goal={goal} unit="回" sound={sound} onToggleSound={() => setSound(!sound)} />
+        <WeekBar days={spokenThisWeek([...sessions.flatMap(spokenDays), ...speakingDays()])} />
       </header>
       {celebrate && (
         <Confetti
