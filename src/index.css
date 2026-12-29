@@ -2059,3 +2059,9 @@ mark {
   background: var(--primary-soft);
   text-align: center;
 }
+
+/* 今週話した日（3日でボーナス） */
+.week-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 8px 0 0; font-size: 13px; }
+.week-dots { display: inline-flex; gap: 4px; }
+.week-dots i { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #2f6f5e; }
+.week-dots i.on { background: #2f6f5e; }

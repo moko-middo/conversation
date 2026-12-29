@@ -58,6 +58,10 @@ export function saveConfig(config: SyncConfig | null) {
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
+/** 同じ回が両方にあるときは、先まで進んだほうを残す（答えるたびに記録するので、古いほうで上書きしないように） */
+const further = (a: Session, b: Session) =>
+  Number(!!a.doneAt) - Number(!!b.doneAt) || a.turns.length - b.turns.length
+
 function mergeList(local: unknown, remote: unknown, base: unknown) {
   const arr = (v: unknown) => (Array.isArray(v) ? (v as Session[]) : [])
   const l = arr(local)
@@ -69,7 +73,8 @@ function mergeList(local: unknown, remote: unknown, base: unknown) {
   for (const x of [...r, ...l]) {
     // 前回の同期のときにあって、どちらかで消えたものは消したとみなす
     if (baseIds.has(x.id) && (!localIds.has(x.id) || !remoteIds.has(x.id))) continue
-    out.set(x.id, x)
+    const prev = out.get(x.id)
+    if (!prev || further(x, prev) >= 0) out.set(x.id, x)
   }
   return [...out.values()].sort((a, b) => a.at.localeCompare(b.at))
 }

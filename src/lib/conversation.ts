@@ -68,6 +68,8 @@ export type Topic = {
 export type Turn = {
   question: string
   answer?: string
+  /** 答えた日（その端末の時刻で YYYY-MM-DD） */
+  day?: string
   /** ひとことアドバイス（日本語） */
   tip?: string
   /** 答えのまちがい（音声入力のまちがいも）を直したもの。内容と長さはそのまま */
@@ -99,6 +101,8 @@ export type Session = {
   mode: Mode
   topic: Topic
   turns: Turn[]
+  /** とちゅうでやめた（答えた分の記録とお金は残る） */
+  stopped?: boolean
   /** 最後のまとめ（日本語） */
   summary?: string
   /** 質問の数（🧘 ストレッチモードは 3。ないときは QUESTIONS） */

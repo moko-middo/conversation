@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { localDate, PRICE, yen, type Earning } from '../lib/earnings'
 
+import { WEEK_BONUS, WEEK_DAYS } from '../lib/week'
+
 const WALLET_URL = 'https://moko-middo.github.io/wallet/'
 const HISTORY = 10
 
@@ -34,7 +36,7 @@ export function Earnings({ ledger, onBack }: { ledger: Earning[]; onBack: () => 
       </div>
 
       <h3 className="section-title">かせいだ履歴</h3>
-      {history.length === 0 && <p className="muted small">まだありません。{`1回（5問）答えきると、ここに入ります。`}</p>}
+      {history.length === 0 && <p className="muted small">まだありません。{'1問答えると、ここに入ります。'}</p>}
       <ul className="history">
         {(showAll ? history : history.slice(0, HISTORY)).map(([date, es]) => (
           <li key={date}>
@@ -43,7 +45,7 @@ export function Earnings({ ledger, onBack }: { ledger: Earning[]; onBack: () => 
               <span>{es.length}回練習</span>
               <strong className="plus">+{yen(es.reduce((s, e) => s + e.amount, 0))}</strong>
             </div>
-            <p className="muted small">{es.map((e) => e.detail.map((l) => l.label).join('')).join('・')}</p>
+            <p className="muted small">{es.flatMap((e) => e.detail.map((l) => `${l.label} +${l.amount}`)).join('・')}</p>
           </li>
         ))}
       </ul>
@@ -56,8 +58,10 @@ export function Earnings({ ledger, onBack }: { ledger: Earning[]; onBack: () => 
       <details className="earn-rules">
         <summary className="small">お金のもらい方</summary>
         <ul className="small">
-          <li>1回（5問）答えきるごと：+{PRICE.session}円</li>
-          <li>とちゅうでやめた回は、入りません</li>
+          <li>声で1問答えるごと：+{PRICE.voice}円（とちゅうでやめても、もらえます）</li>
+          <li>5問やりきる：さらに +{PRICE.finish}円</li>
+          <li>🤫 声に出せなかった問題：1問 +{PRICE.silent}円（5問とも声なしなら、やりきって +{PRICE.finishSilent}円）</li>
+          <li>月〜日の間に{WEEK_DAYS}日、声に出して話す：+{yen(WEEK_BONUS)}（スピーキングと合わせて数え、お財布アプリに入ります）</li>
         </ul>
       </details>
     </section>

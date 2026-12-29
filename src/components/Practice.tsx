@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from
 import { STORAGE_SYNCED, useLocalStorage } from '../hooks/useLocalStorage'
 import { feedback, modelAnswers, MODE_INFO, MODES, newId, prefetchPlans, QUESTIONS, takePlan, topicKey, wordCount, type Mode, type Session, type Topic, type Turn } from '../lib/conversation'
 import { markChanges } from '../lib/diff'
-import { PRICE, priceOf, yen } from '../lib/earnings'
+import { localDate, PRICE, priceOf, yen } from '../lib/earnings'
 import { loadScripts } from '../lib/scripts'
 import { speak, stopSpeaking } from '../lib/speech'
 import { canStretch, Stretch } from './Stretch'
@@ -121,15 +121,18 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
     if (!current || (!skip && !answer.trim())) return
     const turns = [...current.turns]
     const n = turns.length
-    turns[n - 1] = skip ? { ...turns[n - 1], skipped: true } : { ...turns[n - 1], answer: answer.trim() }
+    const day = localDate(new Date())
+    turns[n - 1] = skip ? { ...turns[n - 1], skipped: true, day } : { ...turns[n - 1], answer: answer.trim(), day }
     let next: Current = { ...current, turns }
     if (n >= QUESTIONS) {
       const silent = turns.every((t) => t.skipped)
       const done: Session = { id: current.id, at: current.at, doneAt: new Date().toISOString(), mode: current.mode, topic: current.topic, turns, ...(silent ? { silent } : {}) }
-      setSessions((list) => [...list, done])
-      scheduleSync()
       next = { ...done }
     }
+    // 答えるたびに記録する（とちゅうでやめても、答えた分の記録とお金が残る）
+    const { plan: _plan, ...record } = next
+    setSessions((list) => (list.some((s) => s.id === record.id) ? list.map((s) => (s.id === record.id ? record : s)) : [...list, record]))
+    scheduleSync()
     setCurrent(next)
     setAnswer('')
     if (skip) makeModel(next, n)
@@ -165,11 +168,24 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
   }
 
   const quit = () => {
-    if (current?.doneAt || confirm('この回をやめますか？（記録には残りません）')) {
+    if (!current) return
+    const answered = current.turns.filter((t) => t.answer !== undefined || t.skipped)
+    if (current.doneAt || current.stopped || answered.length === 0) {
       stopSpeaking()
       setCurrent(null)
       setError('')
+      return
     }
+    if (!confirm(`この回をやめますか？（答えた${answered.length}問の記録とお金は残ります）`)) return
+    stopSpeaking()
+    setError('')
+    setAnswer('')
+    // 答えた分の添削を見せる
+    const { plan: _plan, ...rest } = current
+    const stopped: Session = { ...rest, turns: answered, stopped: true }
+    setCurrent(stopped)
+    setSessions((list) => list.map((s) => (s.id === stopped.id ? stopped : s)))
+    scheduleSync()
   }
 
   if (stretch)
@@ -184,18 +200,18 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
   )
   const saved = sessions.find((s) => s.id === current.id)
 
-  // 5問終わった
-  if (current.doneAt) {
+  // 5問終わった（または、とちゅうでやめた）
+  if (current.doneAt || current.stopped) {
     const summary = current.summary ?? saved?.summary
     return (
       <section className="talk">
         <div className="talk-done">
           <p className="talk-done-title">
-            🎉 {current.turns.length}問、答えきりました{current.stretch ? '（🧘 ストレッチ）' : ''}
+            🎉 {current.turns.length}問、{current.stopped ? '答えました' : '答えきりました'}{current.stretch ? '（🧘 ストレッチ）' : ''}
           </p>
           <p className="earned">💰 +{yen(priceOf(current))}</p>
           {/* まとめは、最後の問題を声で答えたときだけ */}
-          {current.turns[current.turns.length - 1]?.skipped ? null : summary ? <p className="talk-summary">{summary}</p> : <p className="muted small">まとめを書いてもらっています…</p>}
+          {current.stopped || current.turns[current.turns.length - 1]?.skipped ? null : summary ? <p className="talk-summary">{summary}</p> : <p className="muted small">まとめを書いてもらっています…</p>}
         </div>
         <ol className="talk-log">{current.turns.map(view)}</ol>
         <div className="actions">
@@ -216,6 +232,7 @@ export function Practice({ sessions, setSessions }: { sessions: Session[]; setSe
         <span className="muted small">
           {n} / {QUESTIONS}問
         </span>
+        {priceOf(current) > 0 && <span className="small">💰 +{yen(priceOf(current))}</span>}
         <button className="link-btn small" onClick={quit}>
           やめる
         </button>
@@ -486,7 +503,7 @@ function Setup({ busy, error, onStart, onStretch }: { busy: boolean; error: stri
         </button>
       </div>
       <p className="muted small">
-        イギリス人の同僚が、声で質問します（文字は答えたあとに出ます）。キーボードのマイクで話して答えてください。1回 {QUESTIONS}問答えきると +{yen(PRICE.session)}。声に出せないときは「🤫 声に出せない → 次へ」で、頭の中で答えて進めます（その問題は添削のかわりに、最後にお手本が出ます。全部それで進めた回は +{yen(PRICE.silent)}）。
+        イギリス人の同僚が、声で質問します（文字は答えたあとに出ます）。キーボードのマイクで話して答えてください。声で1問答えるごとに +{yen(PRICE.voice)}、{QUESTIONS}問やりきるとさらに +{yen(PRICE.finish)}（とちゅうでやめても、答えた分はもらえます）。声に出せないときは「🤫 声に出せない → 次へ」で、頭の中で答えて進めます（その問題は添削のかわりに、最後にお手本が出ます。1問 +{yen(PRICE.silent)}、{QUESTIONS}問ともならやりきって +{yen(PRICE.finishSilent)}）。
       </p>
     </section>
   )
