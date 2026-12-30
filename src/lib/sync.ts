@@ -3,23 +3,23 @@ import { SESSIONS, type Session } from './conversation'
 import { EARNINGS, earningLedger } from './earnings'
 
 /**
- * スピーキング練習と共通の非公開リポジトリ（moko-middo/speaking-data）の conversation.json に記録を保存し、複数の端末で同じ記録を使う。
- * ほかのアプリ（聞き取りドリル・スピーキング練習）の src/lib/sync.ts と同じ仕組み。
+ * 英独話ドリルと共通の非公開リポジトリ（moko-middo/speaking-data）の conversation.json に記録を保存し、複数の端末で同じ記録を使う。
+ * ほかのアプリ（英聴解ドリル・英独話ドリル）の src/lib/sync.ts と同じ仕組み。
  *
  * - トークンはこの端末の localStorage（conversation.sync）にだけ置く。同期のファイルには入れない
- *   この端末でスピーキング練習を同期していれば、その鍵をそのまま使う（同じリポジトリなので）
+ *   この端末で英独話ドリルを同期していれば、その鍵をそのまま使う（同じリポジトリなので）
  * - 合わせ方は「前回の同期のときの内容」を基準にした 3 方向マージ
  *   - 練習した回（一覧）: 両方で増えたものは両方残し、どちらかで消したものは消す
  *   - かせいだ記録（conversation.earnings）: 合わせたあとの練習した回から作り直す。お財布アプリが読む
- * - スピーキング練習のスクリプト（sync.json）は読むだけ（題えらびに使う）
+ * - 英独話ドリルのスクリプト（sync.json）は読むだけ（題えらびに使う）
  */
 
 export const SYNC_REPO = { owner: 'moko-middo', repo: 'speaking-data', path: 'conversation.json' }
 const CONFIG_KEY = 'conversation.sync'
 const BASE_KEY = 'conversation.sync.base'
-/** スピーキング練習の同期の設定（同じ鍵を使えるように読む） */
+/** 英独話ドリルの同期の設定（同じ鍵を使えるように読む） */
 const SPEAKING_CONFIG = 'speaking.sync'
-/** スピーキング練習の記録（GitHub から読んだもの。この端末に置いておくだけ） */
+/** 英独話ドリルの記録（GitHub から読んだもの。この端末に置いておくだけ） */
 export const SPEAKING_CACHE = 'conversation.speaking'
 
 const KEYS = [SESSIONS, EARNINGS]
@@ -36,7 +36,7 @@ export function loadConfig(): SyncConfig | null {
   try {
     const own = JSON.parse(localStorage.getItem(CONFIG_KEY) ?? 'null')
     if (own) return own
-    // この端末でスピーキング練習を同期していれば、その鍵ではじめる
+    // この端末で英独話ドリルを同期していれば、その鍵ではじめる
     const token = JSON.parse(localStorage.getItem(SPEAKING_CONFIG) ?? 'null')?.token
     if (!token) return null
     localStorage.setItem(CONFIG_KEY, JSON.stringify({ token }))
@@ -145,7 +145,7 @@ const readLocal = (): Data => {
   return d
 }
 
-/** スピーキング練習のスクリプトとお題を読んで、この端末に置いておく（書きこまない） */
+/** 英独話ドリルのスクリプトとお題を読んで、この端末に置いておく（書きこまない） */
 async function fetchSpeaking(token: string) {
   const res = await fetch(url('sync.json'), { headers: headers(token), cache: 'no-store' })
   if (!res.ok) return

@@ -1,5 +1,5 @@
 // Gemini を呼ぶ（同僚役の質問・ひとことアドバイス・分析）
-// キーはこのブラウザの中にだけ保存する。スピーキング練習・聞き取りドリル（同じサイト）でキーを入れていれば、それを使う
+// キーはこのブラウザの中にだけ保存する。英独話ドリル・英聴解ドリル（同じサイト）でキーを入れていれば、それを使う
 
 const MODELS = ['gemini-flash-latest', 'gemini-flash-lite-latest']
 const KEY = 'conversation.geminiKey'
@@ -15,7 +15,7 @@ const read = (k: string): string => {
   }
 }
 
-/** 自分のキー → スピーキング練習のキー → 聞き取りドリルのキーの順 */
+/** 自分のキー → 英独話ドリルのキー → 英聴解ドリルのキーの順 */
 export const sharedGeminiKey = () => read(SPEAKING_KEY) || read(LISTENING_KEY)
 export const getGeminiKey = () => read(KEY) || sharedGeminiKey()
 export const ownGeminiKey = () => read(KEY)

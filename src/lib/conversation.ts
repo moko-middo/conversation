@@ -57,7 +57,7 @@ export const MODE_INFO: Record<Mode, { icon: string; name: string; desc: string;
 }
 
 export type Topic = {
-  /** スピーキング練習のスクリプトのときはそのスピーチの ID */
+  /** 英独話ドリルのスクリプトのときはそのスピーチの ID */
   speechId?: string
   /** 短い題（日本語） */
   title: string

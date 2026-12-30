@@ -481,7 +481,7 @@ function Setup({ busy, error, onStart, onStretch }: { busy: boolean; error: stri
         )}
       </div>
       {scripts.length === 0 && (
-        <p className="muted small">スピーキング練習で完成させたスクリプトが、ここに出ます（設定タブで同期すると、ほかの端末の分も出ます）。</p>
+        <p className="muted small">英独話ドリルで完成させたスクリプトが、ここに出ます（設定タブで同期すると、ほかの端末の分も出ます）。</p>
       )}
 
       <h3 className="section-title">② 練習の種類</h3>

@@ -39,7 +39,7 @@ export function SyncSettings() {
       <div className="sync">
         <h3 className="section-title">GitHub と同期</h3>
         <p className="muted small">
-          練習した記録を GitHub の非公開リポジトリ（{SYNC_REPO.owner}/{SYNC_REPO.repo}）に保存し、スピーキング練習のスクリプトもそこから読みます。スピーキング練習と同じ鍵を使えます（この端末でスピーキング練習を同期していれば、自動でその鍵を使います）。
+          練習した記録を GitHub の非公開リポジトリ（{SYNC_REPO.owner}/{SYNC_REPO.repo}）に保存し、英独話ドリルのスクリプトもそこから読みます。英独話ドリルと同じ鍵を使えます（この端末で英独話ドリルを同期していれば、自動でその鍵を使います）。
         </p>
         <ol className="sync-steps small">
           <li>

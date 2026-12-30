@@ -33,7 +33,7 @@ const read = (key: string): unknown => {
 
 type Speech = { createdAt: string; silent?: boolean }
 
-/** スピーキング練習を、声で完成させた日 */
+/** 英独話ドリルを、声で完成させた日 */
 export function speakingDays(): string[] {
   const own = read('speaking.speeches')
   const synced = (read('conversation.speaking') as { speeches?: unknown } | null)?.speeches

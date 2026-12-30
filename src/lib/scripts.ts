@@ -2,8 +2,8 @@ import raw from '../data/topics.json'
 import { SPEAKING_CACHE } from './sync'
 
 /**
- * スピーキング練習で完成させたスクリプト。
- * 同じサイトなので、この端末のスピーキング練習の記録（speaking.speeches）をそのまま読める。
+ * 英独話ドリルで完成させたスクリプト。
+ * 同じサイトなので、この端末の英独話ドリルの記録（speaking.speeches）をそのまま読める。
  * ほかの端末で作った分は、同期のときに speaking-data/sync.json から読んでおいたもの（conversation.speaking）を使う。
  */
 
@@ -40,7 +40,7 @@ export function loadScripts(): Script[] {
   return [...latest.values()]
     .map((s) => ({
       speechId: s.id,
-      title: topics.get(s.topicId) ?? 'スピーキング練習のお題',
+      title: topics.get(s.topicId) ?? '英独話ドリルのお題',
       script: SLOTS.map((k) => s.text?.[k]?.trim() ?? '').filter(Boolean).join(' '),
       createdAt: s.createdAt,
     }))

@@ -8,7 +8,7 @@ interface Props {
   onToggleSound: () => void
 }
 
-/** 連続日数と今日の進み具合（英作文ドリル・聞き取りドリルと同じ形） */
+/** 連続日数と今日の進み具合（英作文ドリル・英聴解ドリルと同じ形） */
 export function GoalBar({ goal: g, unit, sound, onToggleSound }: Props) {
   const { today, goal, streak, doneToday } = g
   const progress = Math.min(1, today / goal)
